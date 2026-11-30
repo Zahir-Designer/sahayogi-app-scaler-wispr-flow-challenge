@@ -1,0 +1,15 @@
+.env
+.git
+node_modules
+.DS_Store
+.android-build
+dist
+android
+tests
+taste-skill
+skills
+openmotion
+remotion
+theatre
+.impeccable
+*.log
