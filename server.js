@@ -178,11 +178,12 @@ async function voiceGuide(request, response) {
 async function nearbyPlaces(url, response) {
   const lat = Number(url.searchParams.get('lat'));
   const lon = Number(url.searchParams.get('lon'));
-  const kind = url.searchParams.get('type') === 'tehsil' ? 'tehsil' : 'bank';
+  const reqType = url.searchParams.get('type');
+  const kind = reqType === 'tehsil' ? 'tehsil' : reqType === 'all' ? 'all' : 'bank';
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return respond(response, 400, { error: 'Invalid coordinates' });
-  const filter = kind === 'tehsil'
-    ? 'node["office"="government"](around:15000,' + lat + ',' + lon + ');node["amenity"="townhall"](around:15000,' + lat + ',' + lon + ');'
-    : 'node["amenity"~"bank|atm"](around:8000,' + lat + ',' + lon + ');way["amenity"="bank"](around:8000,' + lat + ',' + lon + ');';
+  const tehsilFilter = 'node["office"="government"](around:15000,' + lat + ',' + lon + ');node["amenity"="townhall"](around:15000,' + lat + ',' + lon + ');';
+  const bankFilter = 'node["amenity"~"bank|atm"](around:8000,' + lat + ',' + lon + ');way["amenity"="bank"](around:8000,' + lat + ',' + lon + ');';
+  const filter = kind === 'all' ? tehsilFilter + bankFilter : kind === 'tehsil' ? tehsilFilter : bankFilter;
   const query = `[out:json][timeout:8];(${filter});out center 15;`;
   const res = await fetch('https://overpass-api.de/api/interpreter', {
     method: 'POST',

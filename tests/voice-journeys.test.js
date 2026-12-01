@@ -55,6 +55,12 @@ async function openApp(locale) {
       await new Promise(resolve => setImmediate(resolve));
       return { heard: clips.join(' '), screen: element('screen').innerHTML + status + element('voice-dock').innerHTML };
     },
+    async click(action) {
+      listeners.get('click')({ target: { closest: () => ({ dataset: { action } }) } });
+      await new Promise(resolve => setImmediate(resolve));
+      return element('screen').innerHTML;
+    },
+    html() { return element('screen').innerHTML; },
   };
 }
 
@@ -232,4 +238,19 @@ test('in-app bank list and tehsil list voice/text queries match locationQuery', 
   for (const query of ['show bank list', 'all tehsil list', 'ବ୍ୟାଙ୍କ ତାଲିକା', 'ତହସିଲ ତାଲିକା', 'बैंक लिस्ट']) {
     assert.equal((await app.speak(query)).heard, voiceLines.en.nearMe, `Failed for: ${query}`);
   }
+});
+
+test('interactive 3-pin map and Odisha Patta Khajana/Panikar checker render on Home, Banking, and Tehsil', async () => {
+  const app = await openApp('en');
+  assert.match(app.html(), /class="map-box"/);
+  assert.match(app.html(), /mapTab:bank/);
+  assert.match(app.html(), /mapTab:tehsil/);
+  assert.match(app.html(), /mapTab:ri/);
+  const tehsilHtml = await app.click('tehsil');
+  assert.match(tehsilHtml, /data-form="khajana"/);
+  assert.match(tehsilHtml, /name="patta"/);
+  assert.match(tehsilHtml, /Residential \(Khajana\)/);
+  assert.match(tehsilHtml, /Agricultural \(Panikar\)/);
+  const bankHtml = await app.click('banking');
+  assert.match(bankHtml, /class="map-tab" aria-pressed="true" data-action="mapTab:bank"/);
 });

@@ -58,6 +58,10 @@ let nearbyData = null;
 let showLowRates = false;
 let selectedDistrict = 'Khordha';
 let selectedTehsil = null;
+let mapFilter = null;
+let selectedPinIdx = 0;
+let khajanaState = { patta: '', landType: 'residential', lastYear: 2023, area: 4 };
+let khajanaResult = null;
 
 const bankKeys = { ICICI: 'bankEmi-icici', SBI: 'bankEmi-sbi', HDFC: 'bankEmi-hdfc', 'Canara Bank': 'bankEmi-canara' };
 
@@ -171,6 +175,7 @@ function homeView() {
     </div>${mic(true)}</section>
     ${form()}
     ${nearbyAndRatesSection()}
+    ${interactiveMapSection('all')}
     <section class="visual-grid" aria-label="${c().examples}">
       <button class="visual-card" type="button" data-action="banking"><img src="/videos/icon-bank.jpg" alt=""><span>${t('banking')}</span></button>
       <button class="visual-card" type="button" data-action="tehsil"><img src="/videos/icon-land.jpg" alt=""><span>${t('tehsil')}</span></button>
@@ -208,6 +213,133 @@ function tourModal() {
   </div>`;
 }
 
+function activeMapMode(defaultMode) {
+  return mapFilter || defaultMode;
+}
+
+function buildMapPins(mode) {
+  const district = selectedTehsil?.district || selectedDistrict;
+  const tehsil = selectedTehsil?.tehsil || odishaDistricts[district]?.[0] || district;
+  const liveBanks = (nearbyData?.places || []).filter(p => p.type !== 'tehsil' && p.type !== 'ri').slice(0, 3)
+    .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM', color: '#1A6DFF', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }));
+  const banks = liveBanks.length ? liveBanks : [
+    { cat: 'bank', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#1A6DFF', action: 'topic:homeLoan', x: 108, y: 58 },
+    { cat: 'bank', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#1A6DFF', action: 'topic:farmLoan', x: 256, y: 74 },
+    { cat: 'bank', name: `Canara / PNB · ${district}`, km: 3.4, role: 'Home, Car & Personal Loans', color: '#1A6DFF', action: 'topic:emi', x: 86, y: 156 },
+  ];
+  const tehsils = [
+    { cat: 'tehsil', name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#059669', action: 'topic:conversion', x: 242, y: 42 },
+    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#059669', action: 'topic:ror', x: 292, y: 142 },
+  ];
+  const ris = [
+    { cat: 'ri', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#D97706', action: 'topic:khajana', x: 146, y: 168 },
+    { cat: 'ri', name: `${district} Collectorate & ADM Office`, km: 6.8, role: 'Collector Office · Appeals, Sec 22 OLR & NOC', color: '#D97706', action: 'topic:objectedMutation', x: 274, y: 168 },
+  ];
+  const pool = [...banks, ...tehsils, ...ris];
+  if (mode === 'bank') return pool.filter(p => p.cat === 'bank');
+  if (mode === 'tehsil') return pool.filter(p => p.cat === 'tehsil');
+  if (mode === 'ri') return pool.filter(p => p.cat === 'ri');
+  if (mode === 'revenue') return pool.filter(p => p.cat === 'tehsil' || p.cat === 'ri');
+  return pool;
+}
+
+function interactiveMapSection(defaultMode = 'all') {
+  const mode = activeMapMode(defaultMode);
+  const pins = buildMapPins(mode);
+  const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
+  const tabList = defaultMode === 'bank'
+    ? [['bank', t('filterBank')], ['all', t('filterAll')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]]
+    : defaultMode === 'revenue'
+      ? [['revenue', `${t('filterTehsil')} + RI`], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')], ['bank', t('filterBank')], ['all', t('filterAll')]]
+      : [['all', t('filterAll')], ['bank', t('filterBank')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]];
+  return `<section class="map-box" aria-label="${t('mapTitle')}">
+    <div class="map-head">
+      <h2>${t('mapTitle')}</h2>
+      <button type="button" class="helpline-pill" data-action="locate">📍 ${t('updateLoc')}</button>
+    </div>
+    <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
+    <div class="map-svg-wrap">
+      <svg viewBox="0 0 360 210" role="img" aria-label="${t('mapTitle')}">
+        <defs><pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#dbe6fa" stroke-width="1"/></pattern></defs>
+        <rect width="360" height="210" fill="#eef4ff"/><rect width="360" height="210" fill="url(#mgrid)"/>
+        <path d="M20 175 L180 112 L340 48 M180 112 L270 172 M180 112 L110 44" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
+        <circle cx="180" cy="112" r="46" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
+        <circle cx="180" cy="112" r="92" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
+        ${pins.map(p => `<line x1="180" y1="112" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".65"/>`).join('')}
+        <g>
+          <circle cx="180" cy="112" r="14" fill="#0f172a" opacity=".16"/>
+          <circle cx="180" cy="112" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" stroke="none">${text(t('youHere'))}</text>
+        </g>
+        ${pins.map((p, idx) => {
+          const active = picked && p.name === picked.name;
+          return `<g class="map-pin" data-action="pinPick:${idx}" tabindex="0" role="button" aria-label="${text(p.name)} (${p.km} km)">
+            ${active ? `<circle cx="${p.x}" cy="${p.y}" r="16" fill="${p.color}" opacity=".22"/>` : ''}
+            <circle cx="${p.x}" cy="${p.y}" r="${active ? 10 : 8}" fill="${p.color}" stroke="#ffffff" stroke-width="2.5"/>
+            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" stroke="none">${p.km} km</text>
+          </g>`;
+        }).join('')}
+      </svg>
+    </div>
+    <div class="map-legend">
+      <span><i class="pin-dot" style="background:#0f172a"></i>${t('youHere')}</span>
+      <span><i class="pin-dot" style="background:#1A6DFF"></i>${t('filterBank')}</span>
+      <span><i class="pin-dot" style="background:#059669"></i>${t('filterTehsil')}</span>
+      <span><i class="pin-dot" style="background:#D97706"></i>${t('filterRi')}</span>
+    </div>
+    ${picked ? `<div class="pin-detail">
+      <strong>${text(picked.name)} · ${picked.km} km</strong>
+      <p>${text(picked.role)}</p>
+      <div class="visit-actions">
+        <button type="button" class="helpline-pill" data-action="${picked.action}">📄 ${t('openGuide')}</button>
+        <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
+      </div>
+    </div>` : ''}
+    <div class="tehsil-chips">${pins.map((p, idx) => `<button type="button" class="rate-chip" data-action="pinPick:${idx}"><span class="rate-bank">${text(p.name)}</span><span class="rate-val">${p.km} km · ${p.cat === 'bank' ? t('filterBank') : p.cat === 'ri' ? t('filterRi') : t('filterTehsil')}</span></button>`).join('')}</div>
+  </section>`;
+}
+
+function computeKhajana(patta, landType, lastYear, area) {
+  const yr = Math.min(2026, Math.max(1990, Number(lastYear) || 2023));
+  const pendingYears = Math.max(0, 2026 - yr);
+  const size = Math.max(1, Number(area) || 1);
+  if (landType === 'agri') {
+    const annualPanikar = Math.max(100, Math.round(size * 90));
+    const totalDue = annualPanikar * pendingYears;
+    return { patta, landType, pendingYears, totalDue, summary: language === 'or'
+      ? `ପଟ୍ଟା ${patta || '—'} (ଚାଷ ଜମି): ପାଣିକର ଓ ଖଜଣା ${pendingYears} ବର୍ଷ ବାକି ଅଛି। ଆନୁମାନିକ ବକେୟା: ₹${totalDue}।`
+      : language === 'hi'
+        ? `पट्टा ${patta || '—'} (कृषि भूमि): पानीकर व लगान के ${pendingYears} वर्ष शेष हैं। अनुमानित बकाया: ₹${totalDue}।`
+        : `Patta ${patta || '—'} (Agricultural Land): ${pendingYears} year(s) of Panikar / land cess remaining. Estimated dues: ₹${totalDue}.` };
+  }
+  const annualKhajana = Math.max(120, Math.round(size * 65));
+  const totalDue = annualKhajana * pendingYears;
+  return { patta, landType, pendingYears, totalDue, summary: language === 'or'
+    ? `ପଟ୍ଟା ${patta || '—'} (ଘରବାଡ଼ି): ${pendingYears} ବର୍ଷର ଖଜଣା ବାକି ଅଛି। ଆନୁମାନିକ ଦେୟ: ₹${totalDue}।`
+    : language === 'hi'
+      ? `पट्टा ${patta || '—'} (आवासीय): ${pendingYears} वर्ष का खजाना शेष है। अनुमानित राशि: ₹${totalDue}।`
+      : `Patta ${patta || '—'} (Residential): Estimated Khajana remaining is ₹${totalDue} (${pendingYears} year(s) pending).` };
+}
+
+function khajanaBoxHtml() {
+  return `<section class="khajana-card" id="khajana-box">
+    <h2>${t('khajanaTitle')}</h2>
+    <form data-form="khajana">
+      <div class="khajana-grid">
+        <label>${t('pattaLabel')}<input name="patta" value="${text(khajanaState.patta)}" placeholder="e.g. 142/85" required></label>
+        <label>${t('landTypeLabel')}<select name="landType">
+          <option value="residential" ${khajanaState.landType === 'residential' ? 'selected' : ''}>${t('landRes')}</option>
+          <option value="agri" ${khajanaState.landType === 'agri' ? 'selected' : ''}>${t('landAgri')}</option>
+        </select></label>
+        <label>${t('lastYearLabel')}<input type="number" name="lastYear" min="1990" max="2026" value="${khajanaState.lastYear}" required></label>
+        <label>${t('areaLabel')}<input type="number" name="area" min="1" max="500" step="0.5" value="${khajanaState.area}" required></label>
+      </div>
+      <div class="visit-actions"><button type="submit" class="primary">${t('checkDuesBtn')}</button>${btn('topic:khajana', title('khajana'), 'land')}</div>
+    </form>
+    ${khajanaResult ? `<div class="khajana-result"><strong>${text(khajanaResult.summary)}</strong><p style="margin:6px 0 0">Estimate only — pay or verify exact e-Pauti ledger with Patta No. at your ${text(selectedTehsil?.tehsil || selectedDistrict)} RI Office or bhulekh.ori.nic.in.</p></div>` : ''}
+  </section>`;
+}
+
 function tehsilCardHtml() {
   if (!selectedTehsil) return '';
   const { district, tehsil } = selectedTehsil;
@@ -230,6 +362,7 @@ function tehsilDirectorySection(inline = false) {
     <select class="district-select" aria-label="${t('tehsilDirTitle')}" data-action="district">
       ${districts.map(d => `<option value="${text(d)}" ${d === selectedDistrict ? 'selected' : ''}>${text(d)} (${odishaDistricts[d].length})</option>`).join('')}
     </select>
+    ${khajanaBoxHtml()}
     ${tehsilCardHtml()}
     <div class="tehsil-chips">${list.map(name => `<button type="button" class="rate-chip" data-action="tehsilPick:${text(name)}"><span class="rate-bank">${text(name)}</span><span class="rate-use">${text(selectedDistrict)} →</span></button>`).join('')}</div>
   </section>`;
@@ -238,7 +371,7 @@ function tehsilDirectorySection(inline = false) {
 function libraryView() {
   return `<section class="library-head ${page}"><span class="library-icon">${icon(page === 'banking' ? 'bank' : 'land')}</span>
     <div><h1 tabindex="-1">${t(page)}</h1><p>${t(`${page}Intro`)}</p></div></section>
-    ${form()}${tehsilDirectorySection()}${groups[page].map(group => `<section class="catalog"><h2>${localized(group.title)}</h2><div class="guide-list">${group.ids.map(id =>
+    ${form()}${interactiveMapSection(page === 'banking' ? 'bank' : 'revenue')}${tehsilDirectorySection()}${groups[page].map(group => `<section class="catalog"><h2>${localized(group.title)}</h2><div class="guide-list">${group.ids.map(id =>
       row(`topic:${id}`, title(id), guides[id]?.icon || 'paper')).join('')}</div></section>`).join('')}`;
 }
 
@@ -1040,18 +1173,42 @@ document.addEventListener('click', event => {
   }
   else if (name === 'tehsilPick') {
     selectedTehsil = { district: selectedDistrict, tehsil: value };
+    selectedPinIdx = 0;
     render();
+  }
+  else if (name === 'mapTab') {
+    mapFilter = value;
+    selectedPinIdx = 0;
+    render();
+  }
+  else if (name === 'pinPick') {
+    selectedPinIdx = Number(value) || 0;
+    render();
+  }
+  else if (name === 'locate') {
+    const mode = activeMapMode(page === 'banking' ? 'bank' : page === 'tehsil' ? 'revenue' : 'all');
+    if (!nearbyData) nearbyData = { type: mode, places: [] };
+    if (android?.findNearby) android.findNearby(++questionRun, mode === 'bank' ? 'bank' : 'tehsil');
+    else if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(pos => {
+        fetch(`/api/nearby?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&type=${mode === 'bank' ? 'bank' : 'all'}`)
+          .then(r => r.ok ? r.json() : { places: [] })
+          .then(d => { nearbyData = { type: mode, places: d.places || [] }; render(); })
+          .catch(() => render());
+      }, () => render());
+    } else render();
   }
   else if (name === 'scan') openScan();
   else if (name === 'photo') android?.pickPhoto(++scanRun);
   else if (['have','need','unsure'].includes(name)) show(name, { id: 'certificate' });
-  else if (['home','banking','tehsil'].includes(name)) show(name, { speak: name !== 'home' });
+  else if (['home','banking','tehsil'].includes(name)) { mapFilter = null; selectedPinIdx = 0; show(name, { speak: name !== 'home' }); }
 });
 
 screen.addEventListener('change', event => {
   if (event.target.dataset.action === 'district') {
     selectedDistrict = event.target.value;
     selectedTehsil = null;
+    selectedPinIdx = 0;
     render();
   }
 });
@@ -1061,6 +1218,17 @@ screen.addEventListener('submit', event => {
   if (recording !== 'idle') return;
   const fields = new FormData(event.target);
   if (event.target.dataset.form === 'loan') calculate(['amount','rate','months'].map(key => Number(fields.get(key))));
+  else if (event.target.dataset.form === 'khajana') {
+    khajanaState = {
+      patta: String(fields.get('patta') || '').trim(),
+      landType: String(fields.get('landType') || 'residential'),
+      lastYear: Number(fields.get('lastYear') || 2023),
+      area: Number(fields.get('area') || 4),
+    };
+    khajanaResult = computeKhajana(khajanaState.patta, khajanaState.landType, khajanaState.lastYear, khajanaState.area);
+    updateVoice('idle', khajanaResult.summary);
+    render();
+  }
   else if (event.target.dataset.form === 'visit' && guides[topic]) {
     const tab = guides[topic].tab;
     save(`visit:${tab}:phone`, String(fields.get('phone') || '').trim());

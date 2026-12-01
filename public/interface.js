@@ -126,6 +126,22 @@ export const labels = {
   tehsilDirTitle: ['Odisha Tehsil & Bank Directory (30 Districts)', 'ଓଡ଼ିଶା ତହସିଲ ଓ ବ୍ୟାଙ୍କ ତାଲିକା (୩୦ ଜିଲ୍ଲା)', 'ओडिशा तहसील और बैंक निर्देशिका (30 ज़िले)'],
   tehsilOfficeOf: ['Office of the Tahasildar', 'ତହସିଲଦାର କାର୍ଯ୍ୟାଳୟ', 'तहसीलदार कार्यालय'],
   banksInTehsil: ['Nearby banks in this area', 'ଏହି ଅଞ୍ଚଳରେ ଥିବା ବ୍ୟାଙ୍କ', 'इस क्षेत्र में नज़दीकी बैंक'],
+  khajanaTitle: ['Patta No. & Khajana / Panikar Dues Check', 'ପଟ୍ଟା ନମ୍ବର ଓ ଖଜଣା / ପାଣିକର ହିସାବ', 'पट्टा नंबर व खजाना / पानीकर जांच'],
+  pattaLabel: ['Khata / Patta No.', 'ଖାତା / ପଟ୍ଟା ନମ୍ବର', 'खाता / पट्टा नंबर'],
+  landTypeLabel: ['Land Type', 'ଜମିର ପ୍ରକାର', 'ज़मीन का प्रकार'],
+  landRes: ['Residential (Khajana)', 'ଘରବାଡ଼ି (ଖଜଣା)', 'आवासीय (खजाना)'],
+  landAgri: ['Agricultural (Panikar)', 'ଚାଷ ଜମି (ପାଣିକର)', 'कृषि भूमि (पानीकर)'],
+  lastYearLabel: ['Last Paid Year', 'ଶେଷ ଦେୟ ବର୍ଷ', 'अंतिम भुगतान वर्ष'],
+  areaLabel: ['Area (Decimal / Ac.)', 'କ୍ଷେତ୍ରଫଳ (ଡିସିମିଲ୍ / ଏକର)', 'क्षेत्रफल (डेसिमल / एकड़)'],
+  checkDuesBtn: ['Check Pending Dues', 'ବକେୟା ହିସାବ ଦେଖନ୍ତୁ', 'बकाया जांचें'],
+  mapTitle: ['Interactive Nearby Map (Stay In-App)', 'ପାଖ ଅଞ୍ଚଳର ମ୍ୟାପ୍ (ଆପ୍ ଭିତରେ)', 'नज़दीकी मानचित्र (ऐप के अंदर)'],
+  filterAll: ['All', 'ସବୁ', 'सभी'],
+  filterBank: ['Banks', 'ବ୍ୟାଙ୍କ', 'बैंक'],
+  filterTehsil: ['Tehsil', 'ତହସିଲ', 'तहसील'],
+  filterRi: ['RI & Collector', 'RI ଓ କଲେକ୍ଟର', 'RI व कलेक्टर'],
+  youHere: ['You (Home)', 'ଆପଣ (ଘର)', 'आप (घर)'],
+  updateLoc: ['Update GPS Location', 'GPS ଲୋକେସନ୍ ଅପଡେଟ୍', 'GPS लोकेशन अपडेट करें'],
+  openGuide: ['Open Guide', 'ଗାଇଡ୍ ଖୋଲନ୍ତୁ', 'गाइड खोलें'],
 };
 
 export const voiceLines = {};
