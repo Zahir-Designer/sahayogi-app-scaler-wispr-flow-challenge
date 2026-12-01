@@ -155,7 +155,7 @@ function nearbyAndRatesSection() {
     const items = nearbyData.places || [];
     html += `<section class="examples nearby-card"><h2>${t(isTehsil ? 'nearbyTehsilsTitle' : 'nearbyBanksTitle')}</h2>
       ${items.length ? `<div class="guide-list">${items.map(p => `<button type="button" class="example" data-action="${isTehsil ? 'tehsil' : 'topic:homeLoan'}"><span class="example-icon">${icon(isTehsil ? 'land' : 'bank')}</span><span>${text(p.name)} (${p.km} km)</span>${icon('arrow')}</button>`).join('')}</div>` : ''}
-      ${isTehsil ? tehsilDirectorySection(true) : `<h2 style="margin-top:14px">${t('allBanksTitle')}</h2><div class="tehsil-chips">${odishaBanks.map(([name, kind, rate]) => `<button type="button" class="rate-chip" data-action="topic:homeLoan"><span class="rate-bank">${text(name)}</span><span class="rate-val">${text(rate)}</span><span class="rate-use">${text(kind)}</span></button>`).join('')}</div>`}
+      ${isTehsil ? tehsilDirectorySection(true) : `<h2>${t('allBanksTitle')}</h2><div class="tehsil-chips">${odishaBanks.map(([name, kind, rate]) => `<button type="button" class="rate-chip" data-action="topic:homeLoan"><span class="rate-bank">${text(name)}</span><span class="rate-val">${text(rate)}</span><span class="rate-use">${text(kind)}</span></button>`).join('')}</div>`}
     </section>`;
   }
   if (showLowRates) {
@@ -262,11 +262,12 @@ function interactiveMapSection(defaultMode = 'all') {
       ? [['revenue', `${t('filterTehsil')} + RI`], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')], ['bank', t('filterBank')], ['all', t('filterAll')]]
       : [['all', t('filterAll')], ['bank', t('filterBank')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]];
 
+  const placeLabel = manualPlace ? (manualPlace.tehsil === manualPlace.district ? manualPlace.tehsil : `${manualPlace.tehsil}, ${manualPlace.district}`) : '';
   const placeFormHtml = `<form class="place-form" data-form="place">
-    <input name="place" maxlength="80" autocomplete="postal-code" placeholder="${t('typeLocPlaceholder')}" value="${manualPlace ? text(`${manualPlace.pin ? `${manualPlace.pin} · ` : ''}${manualPlace.tehsil}, ${manualPlace.district}`) : ''}" required>
+    <input name="place" maxlength="80" autocomplete="postal-code" placeholder="${t('typeLocPlaceholder')}" value="${manualPlace ? text(`${manualPlace.pin ? `${manualPlace.pin} · ` : ''}${placeLabel}`) : ''}" required>
     <button type="submit" class="primary">${t('checkLocBtn')}</button>
     ${manualPlace ? `<button type="button" class="secondary" data-action="clearPlace">${t('clearLocBtn')}</button>` : ''}
-  </form>${placeError ? `<p class="status" style="color:#be123c;margin-bottom:8px">${text(placeError)}</p>` : ''}`;
+  </form>${placeError ? `<p class="status is-error">${text(placeError)}</p>` : ''}`;
 
   const pinBadge = `<span class="pin-badge">${icon('pin')}${manualPlace?.pin ? `PIN ${text(manualPlace.pin)}` : 'PIN 751–770'}</span>`;
 
@@ -291,7 +292,7 @@ function interactiveMapSection(defaultMode = 'all') {
 
   const pins = buildMapPins(mode);
   const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
-  const centerLabel = manualPlace ? `${manualPlace.tehsil}, ${manualPlace.district}` : t('youHere');
+  const centerLabel = manualPlace ? placeLabel : t('youHere');
   const placeArea = manualPlace || selectedTehsil || { district: selectedDistrict, tehsil: odishaDistricts[selectedDistrict]?.[0] || selectedDistrict };
   const vw = 360 / mapZoom;
   const vh = 210 / mapZoom;
@@ -306,7 +307,7 @@ function interactiveMapSection(defaultMode = 'all') {
       <button type="button" class="helpline-pill" data-action="locate">${icon('pin')}${t('updateLoc')}</button>
     </div>
     ${placeFormHtml}
-    ${manualPlace && locationStatus === 'outside' ? `<p class="status" style="margin:0 0 8px"><strong>${text(`${manualPlace.tehsil}, ${manualPlace.district}`)}</strong> (${text(t('outsideOdishaTitle'))})</p>` : ''}
+    ${manualPlace && locationStatus === 'outside' ? `<p class="manual-banner">Showing Odisha map for <strong>${text(centerLabel)}</strong> (GPS is outside Odisha).</p>` : ''}
     <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
     <div class="map-svg-wrap">
       <div class="map-zoom" aria-label="Map zoom">
@@ -338,10 +339,10 @@ function interactiveMapSection(defaultMode = 'all') {
       </svg>
     </div>
     <div class="map-legend">
-      <span><i class="pin-dot" style="background:#0f172a"></i>${text(centerLabel)}</span>
-      <span><i class="pin-dot" style="background:#1A6DFF"></i>${t('filterBank')}</span>
-      <span><i class="pin-dot" style="background:#059669"></i>${t('filterTehsil')} (~15–25 km zone)</span>
-      <span><i class="pin-dot" style="background:#D97706"></i>${t('filterRi')}</span>
+      <span><i class="pin-dot pin-self"></i>${text(centerLabel)}</span>
+      <span><i class="pin-dot pin-bank"></i>${t('filterBank')}</span>
+      <span><i class="pin-dot pin-tehsil"></i>${t('filterTehsil')} (~15–25 km zone)</span>
+      <span><i class="pin-dot pin-ri"></i>${t('filterRi')}</span>
     </div>
     ${picked ? `<div class="pin-detail">
       <strong>${text(picked.name)} · ${picked.km} km</strong>
@@ -372,7 +373,7 @@ function khajanaBoxHtml() {
       </div>
       <div class="visit-actions"><button type="submit" class="primary">${t('checkDuesBtn')}</button>${btn('topic:khajana', title('khajana'), 'land')}</div>
     </form>
-    ${khajanaResult ? `<div class="khajana-result" data-warn="${Boolean(khajanaResult.arrearWarning || !khajanaResult.valid)}"><strong>${text(khajanaResult.summary)}</strong>${khajanaResult.valid ? `<p style="margin:6px 0 0">${khajanaResult.arrearWarning ? '5+ years pending — ask your RI office about arrear interest before paying. ' : ''}Official check & receipt: ${text(selectedTehsil?.tehsil || selectedDistrict)} RI Office or odishalandrevenue.nic.in (e-Pauti) / bhulekh.ori.nic.in.</p>` : ''}</div>` : ''}
+    ${khajanaResult ? `<div class="khajana-result" data-warn="${Boolean(khajanaResult.arrearWarning || !khajanaResult.valid)}"><strong>${text(khajanaResult.summary)}</strong>${khajanaResult.valid ? `<p>${khajanaResult.arrearWarning ? '5+ years pending — ask your RI office about arrear interest before paying. ' : ''}Official check & receipt: ${text(selectedTehsil?.tehsil || selectedDistrict)} RI Office or odishalandrevenue.nic.in (e-Pauti) / bhulekh.ori.nic.in.</p>` : ''}</div>` : ''}
   </section>`;
 }
 
@@ -394,7 +395,7 @@ function tehsilCardHtml() {
       <a class="helpline-pill" href="${mapOfficeUrl}" target="_blank" rel="noopener noreferrer">${icon('pin')}${t('openMaps')}</a>
       <a class="helpline-pill" href="tel:18003456770">${icon('phone')}1800-345-6770</a>
     </div>
-    <p class="footnote" style="margin-top:10px"><strong>${t('banksInTehsil')}:</strong> SBI · Odisha Gramya Bank · Canara Bank · PNB · Bank of Baroda · HDFC · ICICI</p></section>`;
+    <p class="footnote"><strong>${t('banksInTehsil')}:</strong> SBI · Odisha Gramya Bank · Canara Bank · PNB · Bank of Baroda · HDFC · ICICI</p></section>`;
 }
 
 function tehsilDirectorySection(inline = false) {
