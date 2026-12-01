@@ -5,7 +5,7 @@ import { voiceLines } from '../public/interface.js';
 import { dialogue } from '../public/dialogue.js';
 import { guides, documents } from '../public/library.js';
 import { odishaDistricts, findTehsil } from '../public/odisha-tehsils.js';
-import { certificateMatch, greeting, loanValue, repayment } from '../public/assist.js';
+import { certificateMatch, greeting, loanValue, repayment, khajanaEstimate, identifyTopic } from '../public/assist.js';
 
 // Exercise the same bridge callback as Android after recognition. Acoustic decoding is
 // tested separately on Android. Each journey starts with a clean, disconnected app.
@@ -253,4 +253,22 @@ test('interactive 3-pin map and Odisha Patta Khajana/Panikar checker render on H
   assert.match(tehsilHtml, /Agricultural \(Panikar\)/);
   const bankHtml = await app.click('banking');
   assert.match(bankHtml, /class="map-tab" aria-pressed="true" data-action="mapTab:bank"/);
+});
+
+test('Odisha jargons for Khajana & Panikar and long Patta edge cases work cleanly', () => {
+  for (const slang of ['panikar kete baki', 'pani kar remaining', 'khazani pauti', 'ପାଣିକର କେତେ ବର୍ଷ ବାକି ଅଛି', 'ଘରବାଡ଼ି ଖଜଣା କେତେ', 'जलकर लगान बकाया', 'e-pauti nistar cess']) {
+    assert.equal(identifyTopic(slang), 'khajana', `Expected khajana for: ${slang}`);
+  }
+  const longPatta = 'SABIK-1425/3678-HAL-9087/CHAKA-12';
+  const agri = khajanaEstimate(longPatta, 'agri', 2021, 3, 'en', 'Plot 840 · Mouza Chandaka');
+  assert.equal(agri.valid, true);
+  assert.equal(agri.pendingYears, 5);
+  assert.equal(agri.arrearWarning, true);
+  assert.match(agri.summary, /SABIK-1425\/3678-HAL-9087\/CHAKA-12/);
+  assert.match(agri.summary, /Panikar/);
+  const cleared = khajanaEstimate('142/85', 'residential', 2026, 2, 'or');
+  assert.equal(cleared.pendingYears, 0);
+  assert.equal(cleared.totalDue, 0);
+  const emptyPatta = khajanaEstimate('   ', 'residential', 2022, 2, 'en');
+  assert.equal(emptyPatta.valid, false);
 });

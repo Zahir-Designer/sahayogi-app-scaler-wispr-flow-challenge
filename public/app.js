@@ -2,7 +2,7 @@ import { copy } from './copy.js';
 import { labels, voiceLines } from './interface.js';
 import { guides, documents, groups } from './library.js';
 import { odishaDistricts, findTehsil } from './odisha-tehsils.js';
-import { identifyTopic, normalize, repayment, spokenLoan, validTopic, certificateMatch, bankName, greeting, loanValue, locationQuery, lowRateQuery, helpQuery } from './assist.js';
+import { identifyTopic, normalize, repayment, spokenLoan, validTopic, certificateMatch, bankName, greeting, loanValue, locationQuery, lowRateQuery, helpQuery, khajanaEstimate } from './assist.js';
 
 const elem = id => document.getElementById(id);
 const screen = elem('screen');
@@ -60,7 +60,7 @@ let selectedDistrict = 'Khordha';
 let selectedTehsil = null;
 let mapFilter = null;
 let selectedPinIdx = 0;
-let khajanaState = { patta: '', landType: 'residential', lastYear: 2023, area: 4 };
+let khajanaState = { patta: '', plot: '', landType: 'residential', lastYear: 2023, area: 4 };
 let khajanaResult = null;
 
 const bankKeys = { ICICI: 'bankEmi-icici', SBI: 'bankEmi-sbi', HDFC: 'bankEmi-hdfc', 'Canara Bank': 'bankEmi-canara' };
@@ -299,44 +299,23 @@ function interactiveMapSection(defaultMode = 'all') {
   </section>`;
 }
 
-function computeKhajana(patta, landType, lastYear, area) {
-  const yr = Math.min(2026, Math.max(1990, Number(lastYear) || 2023));
-  const pendingYears = Math.max(0, 2026 - yr);
-  const size = Math.max(1, Number(area) || 1);
-  if (landType === 'agri') {
-    const annualPanikar = Math.max(100, Math.round(size * 90));
-    const totalDue = annualPanikar * pendingYears;
-    return { patta, landType, pendingYears, totalDue, summary: language === 'or'
-      ? `ପଟ୍ଟା ${patta || '—'} (ଚାଷ ଜମି): ପାଣିକର ଓ ଖଜଣା ${pendingYears} ବର୍ଷ ବାକି ଅଛି। ଆନୁମାନିକ ବକେୟା: ₹${totalDue}।`
-      : language === 'hi'
-        ? `पट्टा ${patta || '—'} (कृषि भूमि): पानीकर व लगान के ${pendingYears} वर्ष शेष हैं। अनुमानित बकाया: ₹${totalDue}।`
-        : `Patta ${patta || '—'} (Agricultural Land): ${pendingYears} year(s) of Panikar / land cess remaining. Estimated dues: ₹${totalDue}.` };
-  }
-  const annualKhajana = Math.max(120, Math.round(size * 65));
-  const totalDue = annualKhajana * pendingYears;
-  return { patta, landType, pendingYears, totalDue, summary: language === 'or'
-    ? `ପଟ୍ଟା ${patta || '—'} (ଘରବାଡ଼ି): ${pendingYears} ବର୍ଷର ଖଜଣା ବାକି ଅଛି। ଆନୁମାନିକ ଦେୟ: ₹${totalDue}।`
-    : language === 'hi'
-      ? `पट्टा ${patta || '—'} (आवासीय): ${pendingYears} वर्ष का खजाना शेष है। अनुमानित राशि: ₹${totalDue}।`
-      : `Patta ${patta || '—'} (Residential): Estimated Khajana remaining is ₹${totalDue} (${pendingYears} year(s) pending).` };
-}
-
 function khajanaBoxHtml() {
   return `<section class="khajana-card" id="khajana-box">
     <h2>${t('khajanaTitle')}</h2>
     <form data-form="khajana">
       <div class="khajana-grid">
-        <label>${t('pattaLabel')}<input name="patta" value="${text(khajanaState.patta)}" placeholder="e.g. 142/85" required></label>
-        <label>${t('landTypeLabel')}<select name="landType">
+        <label class="full-span">${t('pattaLabel')}<input name="patta" maxlength="64" value="${text(khajanaState.patta)}" placeholder="e.g. 142/85 or SABIK-1024/3567" required></label>
+        <label class="full-span">${t('plotLabel')}<input name="plot" maxlength="64" value="${text(khajanaState.plot || '')}" placeholder="e.g. Plot 340 · Mouza Chandaka"></label>
+        <label class="full-span">${t('landTypeLabel')}<select name="landType">
           <option value="residential" ${khajanaState.landType === 'residential' ? 'selected' : ''}>${t('landRes')}</option>
           <option value="agri" ${khajanaState.landType === 'agri' ? 'selected' : ''}>${t('landAgri')}</option>
         </select></label>
-        <label>${t('lastYearLabel')}<input type="number" name="lastYear" min="1990" max="2026" value="${khajanaState.lastYear}" required></label>
-        <label>${t('areaLabel')}<input type="number" name="area" min="1" max="500" step="0.5" value="${khajanaState.area}" required></label>
+        <label>${t('lastYearLabel')}<input type="number" inputmode="numeric" name="lastYear" min="1980" max="2030" value="${khajanaState.lastYear}" required></label>
+        <label>${t('areaLabel')}<input type="number" inputmode="decimal" name="area" min="0.5" max="5000" step="0.5" value="${khajanaState.area}" required></label>
       </div>
       <div class="visit-actions"><button type="submit" class="primary">${t('checkDuesBtn')}</button>${btn('topic:khajana', title('khajana'), 'land')}</div>
     </form>
-    ${khajanaResult ? `<div class="khajana-result"><strong>${text(khajanaResult.summary)}</strong><p style="margin:6px 0 0">Estimate only — pay or verify exact e-Pauti ledger with Patta No. at your ${text(selectedTehsil?.tehsil || selectedDistrict)} RI Office or bhulekh.ori.nic.in.</p></div>` : ''}
+    ${khajanaResult ? `<div class="khajana-result" data-warn="${Boolean(khajanaResult.arrearWarning || !khajanaResult.valid)}"><strong>${text(khajanaResult.summary)}</strong>${khajanaResult.valid ? `<p style="margin:6px 0 0">${khajanaResult.arrearWarning ? '5+ years pending — ask your RI office about arrear interest before paying. ' : ''}Official check & receipt: ${text(selectedTehsil?.tehsil || selectedDistrict)} RI Office or odishalandrevenue.nic.in (e-Pauti) / bhulekh.ori.nic.in.</p>` : ''}</div>` : ''}
   </section>`;
 }
 
@@ -559,6 +538,7 @@ function guideView() {
     ${videoSection(topic, guide)}
     ${form()}
     ${simple && !liveReply ? `<section class="plain"><h2>${t('plain')}</h2><p>${localized(guide.steps[0])}</p></section>` : ''}
+    ${topic === 'khajana' ? khajanaBoxHtml() : ''}
     ${affidavitCard(guide)}
     ${docsSection(guide)}
     <section class="guide-steps"><h2>${t('steps')}</h2><ol class="steps">${guide.steps.map(step => `<li>${localized(step)}</li>`).join('')}</ol></section>
@@ -1221,11 +1201,12 @@ screen.addEventListener('submit', event => {
   else if (event.target.dataset.form === 'khajana') {
     khajanaState = {
       patta: String(fields.get('patta') || '').trim(),
+      plot: String(fields.get('plot') || '').trim(),
       landType: String(fields.get('landType') || 'residential'),
       lastYear: Number(fields.get('lastYear') || 2023),
       area: Number(fields.get('area') || 4),
     };
-    khajanaResult = computeKhajana(khajanaState.patta, khajanaState.landType, khajanaState.lastYear, khajanaState.area);
+    khajanaResult = khajanaEstimate(khajanaState.patta, khajanaState.landType, khajanaState.lastYear, khajanaState.area, language, khajanaState.plot);
     updateVoice('idle', khajanaResult.summary);
     render();
   }

@@ -8,7 +8,7 @@ const patterns = [
   ['objectedMutation', /objected mutation|pending mutation|mutation.*(?:appeal|reject|stuck|objection|pending|ruka|atka)|(?:ମ୍ୟୁଟେସନ୍?|ନାମାନ୍ତର).*(?:ଅଟକି|ଆପତ୍ତି|ଅପିଲ୍|ଖାରଜ|ବାତିଲ|ରଦ୍ଦ|ହେଉନି|ହେଉନାହିଁ|ବିଳମ୍ବ)|(?:दाखिल[\s-]*खारिज|म्यूटेशन).*(?:रुका|आपत्ति|अपील|खारिज|अटका|पेंडिंग)/i],
   ['rorCorrection', /wrong name|wrong area|rakaba|rakba|missing plot|correct.*(?:ror|khata|patta)|(?:ror|khata|khatauni|patta|naam|name|rakba).*(?:error|galat|wrong|sudhar|correct)|sabik|(?:ଖତିଆନ|ଖତୀୟାନ|ପଟ୍ଟା|ଜମି).*ସଂଶୋଧନ|ଭୁଲ.*(?:ଖତିଆନ|ପଟ୍ଟା|ନାମ|ନାଁ|ରକବା)|(?:ଖତିଆନ|ପଟ୍ଟା).*ଭୁଲ|(?:ନାଁ|ବନାନ).*ଭୁଲ|ରକବା|ନାମ.*ସଂଶୋଧନ|ସାବିକ୍|गलत.*(?:खतियान|खतौनी|पट्टा|नाम|रकबा)|(?:खतियान|खतौनी|पट्टा).*(?:गलत|सुधार)|रकबा|नाम.*सुधार/i],
   ['encumbrance', /encumbrance|\bec\b|ec\s*(?:kaise|chahiye|nikale)|certified copy|igr\s*odisha|ଇ\.?\s*ସି\.?|ଏନ୍‌କମ୍ବ୍ରାନ୍ସ|ଏନକମ୍ବ୍ରାନ୍ସ|ଆଇଜିଆର୍|(?:ଦଲିଲ|କବାଲା).*ନକଲ|ପ୍ରମାଣିତ ନକଲ|ବନ୍ଧକ.*(?:ଅଛି|ଜାଣି|ଯାଞ୍ଚ)|भार[\s-]*मुक्त|प्रमाणित कॉपी|(?:दलील|बैनामा|रजिस्ट्री).*नकल|[ज़ज]मीन.*गिरवी|ईसी/i],
-  ['khajana', /khajana|pauti|land tax|land revenue|cess|zameen.*tax|lagan|malguzari|ଖଜଣା|ଖଜନା|ଖଜାନା|ପଉତି|ପଉତୀ|ଭୂ-ରାଜସ୍ୱ|ଜମି\s*ଟ୍ୟାକ୍ସ|ମାଲଗୁଜାରୀ|खजाना|लगान|पौती|[ज़ज]मीन.*टैक्स|भू-राजस्व|मालगुजारी/i],
+  ['khajana', /khajan[ai]|khazan[ai]|khajaana|pauti|e-?pauti|panikar|pani\s*kar|paanikar|jalakar|jal\s*kar|water\s*(?:tax|cess)|land\s*tax|land\s*revenue|nistar|\bcess\b|zameen.*tax|jamin.*tax|lagan|malguzari|(?:patta|khata|gharabari|sarada).*(?:baki|bakeya|due|tax|pay|barsha|year)|ଖଜଣା|ଖଜାଣି|ଖଜନା|ଖଜାନା|ପାଣିକର|ପାନିକର|ପାଣି\s*କର|ଜଳକର|ଜଳ\s*କର|ପଉତି|ପଉତୀ|ଇ-?ପଉତି|ଭୂ-ରାଜସ୍ୱ|ଜମି\s*(?:ଟ୍ୟାକ୍ସ|ଟିକସ|ଖଜଣା)|ମାଲଗୁଜାରୀ|ଘରବାଡ଼ି.*(?:ଟିକସ|ବାକି|ଟଙ୍କା)|ଚାଷ.*(?:ପାଣିକର|ବାକି|ବର୍ଷ)|बकाया.*(?:खजाना|लगान|पानीकर)|खजाना|खज़ाना|पानीकर|जलकर|सिंचाई कर|लगान|पौती|ई-?पौती|[ज़ज]मीन.*टैक्स|भू-राजस्व|मालगुजारी/i],
   ['casteCert', /caste\s*(?:cert|sartificate|certificate)?|j[a]?ati\s*praman|sebc|obc certificate|ews|solvency|ଜାତି\s*ପ୍ରମାଣ|ଜାତି\s*ପ୍ରମାନ|କାଷ୍ଟ\s*ସାର୍ଟିଫିକେଟ୍?|ଏସ୍‌ଇବିସି|ଏସଇବିସି|ଓବିସି|ଇଡବ୍ଲୁଏସ୍|ଇଡବ୍ଲୁଏସ|ସଲ୍‌ଭେନ୍ସି|ସଲଭେନ୍ସି|जाति.*(?:प्रमाण|सर्टिफिकेट)|ओबीसी|एसईबीसी|ईडब्ल्यूएस|सॉल्वेंसी/i],
   ['litigation', /litigation|court case|disputed land|stay order|land dispute|(?:zameen|jamin|land).*(?:case|vivad|jhagda|stay)|କୋର୍ଟ ମାମଲା|ବିବାଦୀୟ ଜମି|ଷ୍ଟେ ଅର୍ଡର|ଜମି.*(?:କେସ୍|କେସ|ବିବାଦ|ଝଗ[ଡ଼ଡ]ା)|(?:କେସ୍|କେସ)\s*ଅଛି|ଷ୍ଟେ\s*(?:ଲାଗିଛି|ଅଛି)|ମୋକଦ୍ଦମା|मुकदमा|कोर्ट केस|विवादित [ज़ज]मीन|स्टे ऑर्डर|[ज़ज]मीन.*(?:केस|झगड़ा|विवाद)|केस\s*(?:चल|है)|स्टे\s*(?:लगा|है)/i],
   ['familyTransfer', /(?:from|by) (?:my )?brother|nobody'?s home|absent owner|gift deed|relinquishment|release deed|power of attorney|(?:bhai|brother).*(?:zameen|jamin|hissa|share|bahar|naam)|ଭାଇ.*(?:ଜମି|ଭାଗ|ଅଂଶ|ନାଁ|ନାମ|ଘରେ ନାହାନ୍ତି|ବାହାରେ)|ଦାନ ଦଲିଲ|ହକ୍‌?ତ୍ୟାଗ|ପାୱାର\s*ଅଫ୍?\s*ଆଟର୍ଣ୍ଣି|भाई.*(?:[ज़ज]मीन|हिस्सा|नाम|बाहर|घर पे नहीं)|घर पर नहीं|घर पे नहीं|दानपत्र|गिफ्ट डीड|हकत्याग|पावर ऑफ अटॉर्नी/i],
@@ -181,4 +181,57 @@ export function certificateMatch(ocrText) {
 
 export function validTopic(topic) {
   return topic === 'certificate' || Object.hasOwn(guides, topic);
+}
+
+export function khajanaEstimate(patta, landType, lastYear, area, lang = 'en', plot = '') {
+  const cleanPatta = String(patta || '').trim();
+  const cleanPlot = String(plot || '').trim();
+  if (!cleanPatta) {
+    return {
+      valid: false, pendingYears: 0, totalDue: 0, patta: '', plot: cleanPlot, landType, arrearWarning: false,
+      summary: lang === 'or'
+        ? 'ଦୟାକରି ଆପଣଙ୍କ ଖାତା / ପଟ୍ଟା ନମ୍ବର ଲେଖନ୍ତୁ।'
+        : lang === 'hi' ? 'कृपया अपना खाता / पट्टा नंबर दर्ज करें।'
+        : 'Please enter your Khata / Patta number to check dues.',
+    };
+  }
+  const yr = Math.min(2030, Math.max(1980, Number(lastYear) || 2023));
+  const pendingYears = Math.max(0, 2026 - yr);
+  const size = Math.min(5000, Math.max(0.5, Number(area) || 1));
+  const plotTag = cleanPlot ? (lang === 'or' ? ` (ପ୍ଲଟ୍/ମୌଜା: ${cleanPlot})` : ` (Plot/Mouza: ${cleanPlot})`) : '';
+  if (pendingYears === 0) {
+    return {
+      valid: true, pendingYears: 0, totalDue: 0, patta: cleanPatta, plot: cleanPlot, landType, arrearWarning: false,
+      summary: lang === 'or'
+        ? `ପଟ୍ଟା ${cleanPatta}${plotTag}: ୨୦୨୬–୨୭ ପର୍ଯ୍ୟନ୍ତ ଖଜଣା / ପାଣିକର ପୈଠ ସରିଛି (୦ ବର୍ଷ ବାକି)।`
+        : lang === 'hi'
+          ? `पट्टा ${cleanPatta}${plotTag}: 2026–27 तक खजाना / पानीकर जमा है (0 वर्ष शेष)।`
+          : `Patta ${cleanPatta}${plotTag}: Tax paid up to 2026–27 (0 years pending).`,
+    };
+  }
+  if (landType === 'agri') {
+    const annualRent = Math.max(40, Math.round(size * 35));
+    const annualPanikar = Math.max(80, Math.round(size * 75));
+    const totalDue = (annualRent + annualPanikar) * pendingYears;
+    return {
+      valid: true, pendingYears, totalDue, patta: cleanPatta, plot: cleanPlot, landType,
+      arrearWarning: pendingYears >= 5,
+      summary: lang === 'or'
+        ? `ପଟ୍ଟା ${cleanPatta}${plotTag} · ଶରଦ/ଚାଷ ଜମି: ${pendingYears} ବର୍ଷର ପାଣିକର ଓ ଖଜଣା ବାକି ଅଛି। ଆନୁମାନିକ ମୋଟ ଦେୟ: ₹${totalDue} (ପାଣିକର ₹${annualPanikar * pendingYears} + ଖଜଣା ₹${annualRent * pendingYears})।`
+        : lang === 'hi'
+          ? `पट्टा ${cleanPatta}${plotTag} · कृषि भूमि: पानीकर और लगान के ${pendingYears} वर्ष शेष हैं। अनुमानित बकाया: ₹${totalDue}।`
+          : `Patta ${cleanPatta}${plotTag} (Sarada / Agri): ${pendingYears} year(s) left for Panikar & land rent. Estimated dues: ₹${totalDue} (Panikar ₹${annualPanikar * pendingYears} + Khajana ₹${annualRent * pendingYears}).`,
+    };
+  }
+  const annualKhajana = Math.max(120, Math.round(size * 65));
+  const totalDue = annualKhajana * pendingYears;
+  return {
+    valid: true, pendingYears, totalDue, patta: cleanPatta, plot: cleanPlot, landType,
+    arrearWarning: pendingYears >= 5,
+    summary: lang === 'or'
+      ? `ପଟ୍ଟା ${cleanPatta}${plotTag} · ଘରବାଡ଼ି ଜମି: ${pendingYears} ବର୍ଷର ଖଜଣା ଓ ନିସ୍ତାର ସେସ୍ ବାକି ଅଛି। ଆନୁମାନିକ ଦେୟ: ₹${totalDue}।`
+      : lang === 'hi'
+        ? `पट्टा ${cleanPatta}${plotTag} · घरबाड़ी: ${pendingYears} वर्ष का खजाना शेष है। अनुमानित बकाया: ₹${totalDue}।`
+        : `Patta ${cleanPatta}${plotTag} (Gharabari / Residential): Estimated Khajana & Nistar Cess remaining is ₹${totalDue} (${pendingYears} year(s) pending).`,
+  };
 }
