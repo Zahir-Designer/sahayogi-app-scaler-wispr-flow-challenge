@@ -4,7 +4,8 @@ A voice-first banking, document, and Odisha Tehsil assistant in **Odia, Hindi, a
 
 ## Play Online (No Phone Required)
 
-- **Live Web App:** https://foam-strike-replied-ensemble.trycloudflare.com
+- **24/7 Permanent Live Web App (GitHub Pages):** https://zahir-designer.github.io/sahayogi-app-scaler-wispr-flow-challenge/
+  *(Note: Replaces the temporary `trycloudflare.com` quick tunnel submitted before 30 Nov midnight; hosted 24/7 on GitHub Pages with bundled Odia/Hindi/English Sarvam voice clips.)*
 - **Run with Docker (recommended):**
   ```bash
   cp .env.example .env   # optional: add SARVAM_API_KEY for live voice AI
