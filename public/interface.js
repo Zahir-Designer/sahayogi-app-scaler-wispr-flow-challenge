@@ -150,6 +150,7 @@ export const labels = {
   checkLocBtn: ['Check Location', 'ଜାଗା ଦେଖନ୍ତୁ', 'स्थान देखें'],
   clearLocBtn: ['Clear Place', 'ହଟାନ୍ତୁ', 'हटाएँ'],
   placeNotFound: ['Could not find that place in Odisha. Try a district or tehsil name like Cuttack, Puri, Bhubaneswar, or Sambalpur.', 'ଓଡ଼ିଶାରେ ସେହି ଜାଗା ମିଳିଲା ନାହିଁ। କଟକ, ପୁରୀ, ଭୁବନେଶ୍ୱର ବା ସମ୍ବଲପୁର ଭଳି ଜିଲ୍ଲା/ତହସିଲ ନାମ ଲେଖନ୍ତୁ।', 'ओडिशा में यह स्थान नहीं मिला। कटक, पुरी, भुवनेश्वर या संबलपुर जैसा ज़िला/तहसील नाम लिखें।'],
+  tehsilAreaTitle: ['Area & Villages Covered (~15–25 km jurisdiction)', 'ଏହି ତହସିଲ ଅଧୀନରେ ଥିବା ଅଞ୍ଚଳ (ପ୍ରାୟ ୧୫–୨୫ କିମି)', 'इस तहसील के अंतर्गत आने वाला क्षेत्र (~15–25 किमी)'],
 };
 
 export const voiceLines = {};

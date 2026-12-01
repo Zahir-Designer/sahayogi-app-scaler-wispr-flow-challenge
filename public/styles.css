@@ -285,8 +285,11 @@ body[data-dock="true"] .fab-help { left: 16px; right: auto; }
 .map-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
 .map-tab { padding: 7px 12px; min-height: 36px; border-radius: 99px; border: 1px solid var(--line); background: var(--soft); color: var(--ink); font-size: .82rem; font-weight: 700; }
 .map-tab[aria-pressed="true"] { background: var(--plum); color: #fff; border-color: var(--plum); }
-.map-svg-wrap { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #eef4ff; }
-.map-svg-wrap svg { width: 100%; height: auto; display: block; }
+.map-svg-wrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #eef4ff; }
+.map-svg-wrap svg { width: 100%; height: auto; display: block; transition: all .2s ease; }
+.map-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+.map-zoom button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255,255,255,.94); color: var(--ink); font-weight: 800; font-size: .95rem; box-shadow: 0 2px 6px rgba(15,23,42,.12); }
+.coverage-pill { margin-top: 8px; padding: 9px 11px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: .84rem; line-height: 1.45; }
 .map-pin { cursor: pointer; }
 .map-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: .78rem; font-weight: 700; color: var(--muted); margin: 8px 0; }
 .map-legend span { display: inline-flex; align-items: center; gap: 5px; }

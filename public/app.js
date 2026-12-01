@@ -59,6 +59,7 @@ let showLowRates = false;
 let selectedDistrict = 'Khordha';
 let selectedTehsil = null;
 let mapFilter = null;
+let mapZoom = 1;
 let selectedPinIdx = 0;
 let locationStatus = 'unknown'; // 'unknown' | 'checking' | 'inside' | 'outside' | 'gps_off' | 'denied'
 let gpsCoords = null;
@@ -288,6 +289,13 @@ function interactiveMapSection(defaultMode = 'all') {
   const pins = buildMapPins(mode);
   const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
   const centerLabel = manualPlace ? `${manualPlace.tehsil}, ${manualPlace.district}` : t('youHere');
+  const placeArea = manualPlace || selectedTehsil || { district: selectedDistrict, tehsil: odishaDistricts[selectedDistrict]?.[0] || selectedDistrict };
+  const vw = 360 / mapZoom;
+  const vh = 210 / mapZoom;
+  const vx = 180 - vw / 2;
+  const vy = 112 - vh / 2;
+  const pinMapQuery = picked ? `${picked.name} ${placeArea.district} Odisha` : `${placeArea.tehsil} ${placeArea.district} Odisha`;
+  const pinMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinMapQuery)}`;
   return `<section class="map-box" aria-label="${t('mapTitle')}">
     <div class="map-head">
       <h2>${t('mapTitle')}${manualPlace ? ` · ${text(manualPlace.tehsil)}` : ''}</h2>
@@ -297,12 +305,18 @@ function interactiveMapSection(defaultMode = 'all') {
     ${manualPlace && locationStatus === 'outside' ? `<p class="status" style="margin:0 0 8px"><strong>${text(`${manualPlace.tehsil}, ${manualPlace.district}`)}</strong> (${text(t('outsideOdishaTitle'))})</p>` : ''}
     <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
     <div class="map-svg-wrap">
-      <svg viewBox="0 0 360 210" role="img" aria-label="${t('mapTitle')}">
+      <div class="map-zoom" aria-label="Map zoom">
+        <button type="button" data-action="mapZoom:in" aria-label="Zoom in">+</button>
+        <button type="button" data-action="mapZoom:out" aria-label="Zoom out">−</button>
+        ${mapZoom > 1 ? `<button type="button" data-action="mapZoom:reset" aria-label="Reset zoom">1x</button>` : ''}
+      </div>
+      <svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="${t('mapTitle')}">
         <defs><pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#dbe6fa" stroke-width="1"/></pattern></defs>
         <rect width="360" height="210" fill="#eef4ff"/><rect width="360" height="210" fill="url(#mgrid)"/>
         <path d="M20 175 L180 112 L340 48 M180 112 L270 172 M180 112 L110 44" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
         <circle cx="180" cy="112" r="46" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
         <circle cx="180" cy="112" r="92" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
+        ${pins.filter(p => p.cat === 'tehsil').map(p => `<circle cx="${p.x}" cy="${p.y}" r="38" fill="#059669" opacity=".11" stroke="#059669" stroke-width="1" stroke-dasharray="3 3"/>`).join('')}
         ${pins.map(p => `<line x1="180" y1="112" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".65"/>`).join('')}
         <g>
           <circle cx="180" cy="112" r="14" fill="#0f172a" opacity=".16"/>
@@ -322,7 +336,7 @@ function interactiveMapSection(defaultMode = 'all') {
     <div class="map-legend">
       <span><i class="pin-dot" style="background:#0f172a"></i>${text(centerLabel)}</span>
       <span><i class="pin-dot" style="background:#1A6DFF"></i>${t('filterBank')}</span>
-      <span><i class="pin-dot" style="background:#059669"></i>${t('filterTehsil')}</span>
+      <span><i class="pin-dot" style="background:#059669"></i>${t('filterTehsil')} (~15–25 km zone)</span>
       <span><i class="pin-dot" style="background:#D97706"></i>${t('filterRi')}</span>
     </div>
     ${picked ? `<div class="pin-detail">
@@ -330,6 +344,7 @@ function interactiveMapSection(defaultMode = 'all') {
       <p>${text(picked.role)}</p>
       <div class="visit-actions">
         <button type="button" class="helpline-pill" data-action="${picked.action}">📄 ${t('openGuide')}</button>
+        <a class="helpline-pill" href="${pinMapUrl}" target="_blank" rel="noopener noreferrer">🗺️ ${t('openMaps')}</a>
         <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
       </div>
     </div>` : ''}
@@ -360,12 +375,19 @@ function khajanaBoxHtml() {
 function tehsilCardHtml() {
   if (!selectedTehsil) return '';
   const { district, tehsil } = selectedTehsil;
+  const distCount = (odishaDistricts[district] || []).length;
+  const mapOfficeUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${tehsil} Tahasil Office ${district} Odisha`)}`;
   return `<section class="contact-box"><h2>${t('tehsilOfficeOf')}: ${text(tehsil)}, ${text(district)}</h2>
     <p class="footnote">Odisha · Bhulekh RoR · Sec 8A Conversion · Mutation · Certificates · e-Pauti Khajana</p>
+    <div class="coverage-pill">
+      <strong>${t('tehsilAreaTitle')}</strong><br>
+      Covers nearby Gram Panchayats, RI Circles &amp; Mouzas (revenue villages) under <strong>${text(tehsil)} Tahasil</strong> (1 of ${distCount} tehsils in ${text(district)} District). Verify your exact village/Mouza under this Tehsil at <em>bhulekh.ori.nic.in</em> → District → Tahasil → RI Circle → Mouza.
+    </div>
     <div class="visit-actions">
       <button type="button" class="helpline-pill" data-action="topic:conversion">📄 ${title('conversion')}</button>
       <button type="button" class="helpline-pill" data-action="topic:landRecord">🗺️ ${title('landRecord')}</button>
       <button type="button" class="helpline-pill" data-action="topic:mutation">✍️ ${title('mutation')}</button>
+      <a class="helpline-pill" href="${mapOfficeUrl}" target="_blank" rel="noopener noreferrer">📍 ${t('openMaps')}</a>
       <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
     </div>
     <p class="footnote" style="margin-top:10px"><strong>${t('banksInTehsil')}:</strong> SBI · Odisha Gramya Bank · Canara Bank · PNB · Bank of Baroda · HDFC · ICICI</p></section>`;
@@ -1250,6 +1272,12 @@ document.addEventListener('click', event => {
   else if (name === 'mapTab') {
     mapFilter = value;
     selectedPinIdx = 0;
+    render();
+  }
+  else if (name === 'mapZoom') {
+    if (value === 'in') mapZoom = mapZoom < 1.5 ? 1.5 : 2.2;
+    else if (value === 'out') mapZoom = mapZoom > 1.5 ? 1.5 : 1;
+    else mapZoom = 1;
     render();
   }
   else if (name === 'pinPick') {

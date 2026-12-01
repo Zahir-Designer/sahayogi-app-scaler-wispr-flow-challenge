@@ -258,6 +258,12 @@ test('interactive 3-pin map hides Odisha pins when outside Odisha and shows them
 
   await app.click('tehsilPick:Khordha');
   assert.match(app.html(), /pinPick:0/);
+  assert.match(app.html(), /coverage-pill/);
+  assert.match(app.html(), /mapZoom:in/);
+  assert.match(app.html(), /google\.com\/maps/);
+
+  await app.click('mapZoom:in');
+  assert.match(app.html(), /viewBox="60\.0 42\.0 240\.0 140\.0"/);
 
   const bankHtml = await app.click('banking');
   assert.match(bankHtml, /class="map-tab" aria-pressed="true" data-action="mapTab:bank"/);
