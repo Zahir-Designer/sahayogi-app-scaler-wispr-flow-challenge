@@ -302,4 +302,8 @@ body[data-dock="true"] .fab-help { left: 16px; right: auto; }
 .khajana-grid input, .khajana-grid select { display: block; width: 100%; min-height: 44px; padding: 8px 10px; margin-top: 3px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: .95rem; }
 .khajana-result { margin-top: 10px; padding: 11px 12px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; font-size: .88rem; overflow-wrap: anywhere; word-break: break-word; }
 .khajana-result[data-warn="true"] { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.outside-notice { padding: 12px 14px; border-radius: 12px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: .9rem; line-height: 1.45; margin-bottom: 10px; }
+.outside-notice strong { display: block; margin-bottom: 4px; color: #7c2d12; }
+.place-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.place-form input { flex: 1 1 190px; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
 @media (max-width: 700px) { .visual-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; } .visual-card { padding: 10px 6px; font-size: .78rem; } .visual-card img { width: 52px; height: 52px; } .khajana-grid { grid-template-columns: 1fr; } }

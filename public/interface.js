@@ -143,6 +143,13 @@ export const labels = {
   youHere: ['You (Home)', 'ଆପଣ (ଘର)', 'आप (घर)'],
   updateLoc: ['Update GPS Location', 'GPS ଲୋକେସନ୍ ଅପଡେଟ୍', 'GPS लोकेशन अपडेट करें'],
   openGuide: ['Open Guide', 'ଗାଇଡ୍ ଖୋଲନ୍ତୁ', 'गाइड खोलें'],
+  outsideOdishaTitle: ['Outside Odisha — Type a location to check', 'ଆପଣ ଓଡ଼ିଶା ବାହାରେ ଅଛନ୍ତି — ଜାଗାର ନାମ ଲେଖନ୍ତୁ', 'आप ओडिशा से बाहर हैं — स्थान का नाम लिखें'],
+  outsideOdishaBody: ['You are currently outside Odisha, so nearby banks and Tehsil offices cannot be shown automatically. Type an Odisha location (town, block, or tehsil) you want to check:', 'ଆପଣ ଏବେ ଓଡ଼ିଶା ବାହାରେ ଅଛନ୍ତି, ତେଣୁ ପାଖ ବ୍ୟାଙ୍କ ବା ତହସିଲ ଦେଖାଯାଇପାରିବ ନାହିଁ। ଓଡ଼ିଶାର କେଉଁ ଜାଗା ଦେଖିବାକୁ ଚାହୁଁଛନ୍ତି ଲେଖନ୍ତୁ:', 'आप अभी ओडिशा से बाहर हैं, इसलिए नज़दीकी बैंक और तहसील नहीं दिखाए जा सकते। कृपया ओडिशा का वह स्थान लिखें जिसे आप देखना चाहते हैं:'],
+  needLocationBody: ['Turn on GPS to check banks & Tehsils near you in Odisha, or type an Odisha location below:', 'ଓଡ଼ିଶାରେ ଆପଣଙ୍କ ପାଖ ବ୍ୟାଙ୍କ ଓ ତହସିଲ ଦେଖିବାକୁ GPS ଚାଲୁ କରନ୍ତୁ କିମ୍ବା ତଳେ ଜାଗାର ନାମ ଲେଖନ୍ତୁ:', 'ओडिशा में अपने पास के बैंक और तहसील देखने के लिए GPS चालू करें या नीचे कोई स्थान लिखें:'],
+  typeLocPlaceholder: ['Type Odisha location (e.g. Cuttack, Pipili, Mayurbhanj)…', 'ଓଡ଼ିଶାର ଜାଗା ଲେଖନ୍ତୁ (ଯେପରି କଟକ, ପିପିଲି)…', 'ओडिशा का स्थान लिखें (जैसे कटक, पिपिली)…'],
+  checkLocBtn: ['Check Location', 'ଜାଗା ଦେଖନ୍ତୁ', 'स्थान देखें'],
+  clearLocBtn: ['Clear Place', 'ହଟାନ୍ତୁ', 'हटाएँ'],
+  placeNotFound: ['Could not find that place in Odisha. Try a district or tehsil name like Cuttack, Puri, Bhubaneswar, or Sambalpur.', 'ଓଡ଼ିଶାରେ ସେହି ଜାଗା ମିଳିଲା ନାହିଁ। କଟକ, ପୁରୀ, ଭୁବନେଶ୍ୱର ବା ସମ୍ବଲପୁର ଭଳି ଜିଲ୍ଲା/ତହସିଲ ନାମ ଲେଖନ୍ତୁ।', 'ओडिशा में यह स्थान नहीं मिला। कटक, पुरी, भुवनेश्वर या संबलपुर जैसा ज़िला/तहसील नाम लिखें।'],
 };
 
 export const voiceLines = {};

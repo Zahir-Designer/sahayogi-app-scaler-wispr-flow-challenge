@@ -60,8 +60,14 @@ let selectedDistrict = 'Khordha';
 let selectedTehsil = null;
 let mapFilter = null;
 let selectedPinIdx = 0;
+let locationStatus = 'unknown'; // 'unknown' | 'checking' | 'inside' | 'outside' | 'gps_off' | 'denied'
+let gpsCoords = null;
+let manualPlace = null;
+let placeError = '';
 let khajanaState = { patta: '', plot: '', landType: 'residential', lastYear: 2023, area: 4 };
 let khajanaResult = null;
+
+const isOdishaCoord = (lat, lon) => Number.isFinite(lat) && Number.isFinite(lon) && lat >= 17.75 && lat <= 22.60 && lon >= 81.35 && lon <= 87.55;
 
 const bankKeys = { ICICI: 'bankEmi-icici', SBI: 'bankEmi-sbi', HDFC: 'bankEmi-hdfc', 'Canara Bank': 'bankEmi-canara' };
 
@@ -143,7 +149,7 @@ const odishaBanks = [
 
 function nearbyAndRatesSection() {
   let html = '';
-  if (nearbyData) {
+  if (nearbyData && (locationStatus === 'inside' || manualPlace)) {
     const isTehsil = nearbyData.type === 'tehsil';
     const items = nearbyData.places || [];
     html += `<section class="examples nearby-card"><h2>${t(isTehsil ? 'nearbyTehsilsTitle' : 'nearbyBanksTitle')}</h2>
@@ -218,10 +224,13 @@ function activeMapMode(defaultMode) {
 }
 
 function buildMapPins(mode) {
-  const district = selectedTehsil?.district || selectedDistrict;
-  const tehsil = selectedTehsil?.tehsil || odishaDistricts[district]?.[0] || district;
-  const liveBanks = (nearbyData?.places || []).filter(p => p.type !== 'tehsil' && p.type !== 'ri').slice(0, 3)
-    .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM', color: '#1A6DFF', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }));
+  const place = manualPlace || selectedTehsil;
+  const district = place?.district || selectedDistrict;
+  const tehsil = place?.tehsil || odishaDistricts[district]?.[0] || district;
+  const liveBanks = !manualPlace && locationStatus === 'inside'
+    ? (nearbyData?.places || []).filter(p => p.type !== 'tehsil' && p.type !== 'ri').slice(0, 3)
+        .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM (Live GPS)', color: '#1A6DFF', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }))
+    : [];
   const banks = liveBanks.length ? liveBanks : [
     { cat: 'bank', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#1A6DFF', action: 'topic:homeLoan', x: 108, y: 58 },
     { cat: 'bank', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#1A6DFF', action: 'topic:farmLoan', x: 256, y: 74 },
@@ -229,7 +238,7 @@ function buildMapPins(mode) {
   ];
   const tehsils = [
     { cat: 'tehsil', name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#059669', action: 'topic:conversion', x: 242, y: 42 },
-    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#059669', action: 'topic:ror', x: 292, y: 142 },
+    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#059669', action: 'topic:landRecord', x: 292, y: 142 },
   ];
   const ris = [
     { cat: 'ri', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#D97706', action: 'topic:khajana', x: 146, y: 168 },
@@ -245,18 +254,47 @@ function buildMapPins(mode) {
 
 function interactiveMapSection(defaultMode = 'all') {
   const mode = activeMapMode(defaultMode);
-  const pins = buildMapPins(mode);
-  const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
+  const canShowMap = locationStatus === 'inside' || Boolean(manualPlace);
   const tabList = defaultMode === 'bank'
     ? [['bank', t('filterBank')], ['all', t('filterAll')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]]
     : defaultMode === 'revenue'
       ? [['revenue', `${t('filterTehsil')} + RI`], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')], ['bank', t('filterBank')], ['all', t('filterAll')]]
       : [['all', t('filterAll')], ['bank', t('filterBank')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]];
+
+  const placeFormHtml = `<form class="place-form" data-form="place">
+    <input name="place" maxlength="80" placeholder="${t('typeLocPlaceholder')}" value="${manualPlace ? text(`${manualPlace.tehsil}, ${manualPlace.district}`) : ''}" required>
+    <button type="submit" class="primary">${t('checkLocBtn')}</button>
+    ${manualPlace ? `<button type="button" class="secondary" data-action="clearPlace">${t('clearLocBtn')}</button>` : ''}
+  </form>${placeError ? `<p class="status" style="color:#be123c;margin-bottom:8px">${text(placeError)}</p>` : ''}`;
+
+  if (!canShowMap) {
+    const isOutside = locationStatus === 'outside';
+    const heading = isOutside ? t('outsideOdishaTitle') : t('mapTitle');
+    const body = isOutside ? t('outsideOdishaBody') : t('needLocationBody');
+    return `<section class="map-box" aria-label="${t('mapTitle')}">
+      <div class="map-head">
+        <h2>${heading}</h2>
+        <button type="button" class="helpline-pill" data-action="locate">📍 ${t('updateLoc')}</button>
+      </div>
+      <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
+      <div class="outside-notice">
+        <strong>${text(heading)}</strong>
+        <span>${text(body)}</span>
+      </div>
+      ${placeFormHtml}
+    </section>`;
+  }
+
+  const pins = buildMapPins(mode);
+  const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
+  const centerLabel = manualPlace ? `${manualPlace.tehsil}, ${manualPlace.district}` : t('youHere');
   return `<section class="map-box" aria-label="${t('mapTitle')}">
     <div class="map-head">
-      <h2>${t('mapTitle')}</h2>
+      <h2>${t('mapTitle')}${manualPlace ? ` · ${text(manualPlace.tehsil)}` : ''}</h2>
       <button type="button" class="helpline-pill" data-action="locate">📍 ${t('updateLoc')}</button>
     </div>
+    ${placeFormHtml}
+    ${manualPlace && locationStatus === 'outside' ? `<p class="status" style="margin:0 0 8px"><strong>${text(`${manualPlace.tehsil}, ${manualPlace.district}`)}</strong> (${text(t('outsideOdishaTitle'))})</p>` : ''}
     <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
     <div class="map-svg-wrap">
       <svg viewBox="0 0 360 210" role="img" aria-label="${t('mapTitle')}">
@@ -269,7 +307,7 @@ function interactiveMapSection(defaultMode = 'all') {
         <g>
           <circle cx="180" cy="112" r="14" fill="#0f172a" opacity=".16"/>
           <circle cx="180" cy="112" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
-          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" stroke="none">${text(t('youHere'))}</text>
+          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" stroke="none">${text(centerLabel)}</text>
         </g>
         ${pins.map((p, idx) => {
           const active = picked && p.name === picked.name;
@@ -282,7 +320,7 @@ function interactiveMapSection(defaultMode = 'all') {
       </svg>
     </div>
     <div class="map-legend">
-      <span><i class="pin-dot" style="background:#0f172a"></i>${t('youHere')}</span>
+      <span><i class="pin-dot" style="background:#0f172a"></i>${text(centerLabel)}</span>
       <span><i class="pin-dot" style="background:#1A6DFF"></i>${t('filterBank')}</span>
       <span><i class="pin-dot" style="background:#059669"></i>${t('filterTehsil')}</span>
       <span><i class="pin-dot" style="background:#D97706"></i>${t('filterRi')}</span>
@@ -326,7 +364,7 @@ function tehsilCardHtml() {
     <p class="footnote">Odisha · Bhulekh RoR · Sec 8A Conversion · Mutation · Certificates · e-Pauti Khajana</p>
     <div class="visit-actions">
       <button type="button" class="helpline-pill" data-action="topic:conversion">📄 ${title('conversion')}</button>
-      <button type="button" class="helpline-pill" data-action="topic:ror">🗺️ ${title('ror')}</button>
+      <button type="button" class="helpline-pill" data-action="topic:landRecord">🗺️ ${title('landRecord')}</button>
       <button type="button" class="helpline-pill" data-action="topic:mutation">✍️ ${title('mutation')}</button>
       <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
     </div>
@@ -924,6 +962,8 @@ async function ask(input) {
   if (tehsilHit && (!id || /tehsil|tahasil|office|where|near|ତହସିଲ|ତହଶିଲ|କୋଉଠି|କେଉଁଠି|तहसील|कहाँ/.test(q))) {
     selectedDistrict = tehsilHit.district;
     selectedTehsil = tehsilHit;
+    manualPlace = tehsilHit;
+    placeError = '';
     show('tehsil', { speak: false });
     const msg = language === 'or'
       ? `${tehsilHit.tehsil} ତହସିଲ (${tehsilHit.district} ଜିଲ୍ଲା) ର ସୂଚନା ଓ ନିକଟତମ ବ୍ୟାଙ୍କ ତଳେ ଦେଖନ୍ତୁ।`
@@ -937,19 +977,18 @@ async function ask(input) {
     loanStage = '';
     loanDraft = [];
     const kind = /tehsil|tahasil|ତହସିଲ|ତହଶିଲ|तहसील/.test(q) ? 'tehsil' : 'bank';
-    nearbyData = { type: kind, places: [] };
     showLowRates = false;
+    if (locationStatus === 'outside' && !manualPlace) {
+      nearbyData = null;
+      if (page !== 'home') show('home', { speak: false });
+      else render();
+      updateVoice('idle', t('outsideOdishaBody'));
+      return;
+    }
+    nearbyData = { type: kind, places: [] };
     if (page !== 'home') show('home', { speak: false });
     else render();
-    if (android?.findNearby) android.findNearby(++questionRun, kind);
-    else if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        fetch(`/api/nearby?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&type=${kind}`)
-          .then(r => r.ok ? r.json() : { places: [] })
-          .then(d => { nearbyData = { type: kind, places: d.places || [] }; render(); })
-          .catch(() => {});
-      }, () => {});
-    }
+    detectLocation(kind, true);
     updateVoice('idle', voiceLines[language].nearMe);
     return say('nearMe');
   }
@@ -1068,13 +1107,57 @@ function voiceEvent(id, event, value) {
 window.onSahayogiVoice = voiceEvent;
 window.sahayogiBack = back;
 window.onSahayogiCloud = connected => { cloud = connected; if (page === 'settings') render(); };
+function detectLocation(kind = 'all', userInitiated = false) {
+  locationStatus = locationStatus === 'unknown' ? 'checking' : locationStatus;
+  if (android?.findNearby) {
+    android.findNearby(userInitiated ? ++questionRun : 0, kind);
+    return;
+  }
+  if (typeof navigator !== 'undefined' && navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude;
+      const lon = pos.coords.longitude;
+      gpsCoords = { lat, lon };
+      if (!isOdishaCoord(lat, lon)) {
+        locationStatus = 'outside';
+        nearbyData = null;
+        render();
+        return;
+      }
+      locationStatus = 'inside';
+      if (!location.hostname.endsWith('github.io')) {
+        fetch(`/api/nearby?lat=${lat}&lon=${lon}&type=${kind}`)
+          .then(r => r.ok ? r.json() : { places: [] })
+          .then(d => { nearbyData = { type: kind, places: d.places || [] }; render(); })
+          .catch(() => render());
+      } else render();
+    }, () => {
+      if (locationStatus === 'checking') locationStatus = 'denied';
+      if (userInitiated) render();
+    }, { timeout: 6000, maximumAge: 60000 });
+  }
+}
+
 window.onSahayogiNearby = (run, raw) => {
   try {
     const data = JSON.parse(raw);
-    if (nearbyData && Array.isArray(data.places)) {
-      nearbyData = { ...nearbyData, places: data.places };
+    if (data.status === 'no_permission') locationStatus = 'denied';
+    else if (data.status === 'gps_off') locationStatus = 'gps_off';
+    else if (data.status === 'outside_odisha' || data.inOdisha === false) {
+      locationStatus = 'outside';
+      gpsCoords = Number.isFinite(data.lat) ? { lat: data.lat, lon: data.lon } : gpsCoords;
+      nearbyData = null;
       render();
+      return;
+    } else if (data.status === 'inside_odisha' || data.inOdisha === true) {
+      locationStatus = 'inside';
+      gpsCoords = Number.isFinite(data.lat) ? { lat: data.lat, lon: data.lon } : gpsCoords;
     }
+    if (Array.isArray(data.places)) {
+      if (!nearbyData) nearbyData = { type: 'all', places: data.places };
+      else nearbyData = { ...nearbyData, places: data.places };
+    }
+    render();
   } catch { /* keep fallback */ }
 };
 window.onSahayogiGuide = (run, value) => { try { receiveGuide(run, JSON.parse(value)); } catch { receiveGuide(run, {}); } };
@@ -1153,6 +1236,14 @@ document.addEventListener('click', event => {
   }
   else if (name === 'tehsilPick') {
     selectedTehsil = { district: selectedDistrict, tehsil: value };
+    manualPlace = selectedTehsil;
+    placeError = '';
+    selectedPinIdx = 0;
+    render();
+  }
+  else if (name === 'clearPlace') {
+    manualPlace = null;
+    placeError = '';
     selectedPinIdx = 0;
     render();
   }
@@ -1168,15 +1259,10 @@ document.addEventListener('click', event => {
   else if (name === 'locate') {
     const mode = activeMapMode(page === 'banking' ? 'bank' : page === 'tehsil' ? 'revenue' : 'all');
     if (!nearbyData) nearbyData = { type: mode, places: [] };
-    if (android?.findNearby) android.findNearby(++questionRun, mode === 'bank' ? 'bank' : 'tehsil');
-    else if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(pos => {
-        fetch(`/api/nearby?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}&type=${mode === 'bank' ? 'bank' : 'all'}`)
-          .then(r => r.ok ? r.json() : { places: [] })
-          .then(d => { nearbyData = { type: mode, places: d.places || [] }; render(); })
-          .catch(() => render());
-      }, () => render());
-    } else render();
+    manualPlace = null;
+    placeError = '';
+    detectLocation(mode === 'bank' ? 'bank' : 'all', true);
+    render();
   }
   else if (name === 'scan') openScan();
   else if (name === 'photo') android?.pickPhoto(++scanRun);
@@ -1210,6 +1296,21 @@ screen.addEventListener('submit', event => {
     updateVoice('idle', khajanaResult.summary);
     render();
   }
+  else if (event.target.dataset.form === 'place') {
+    const rawPlace = String(fields.get('place') || '').trim();
+    const hit = findTehsil(rawPlace);
+    if (hit) {
+      manualPlace = hit;
+      selectedDistrict = hit.district;
+      selectedTehsil = hit;
+      placeError = '';
+      selectedPinIdx = 0;
+      render();
+    } else {
+      placeError = t('placeNotFound');
+      render();
+    }
+  }
   else if (event.target.dataset.form === 'visit' && guides[topic]) {
     const tab = guides[topic].tab;
     save(`visit:${tab}:phone`, String(fields.get('phone') || '').trim());
@@ -1224,6 +1325,8 @@ render();
 if (android) {
   android.checkGuide();
   say('greeting');
+  detectLocation('all', false);
 } else {
-  fetch('/api/config').then(response => response.ok ? response.json() : {}).then(config => { cloud = Boolean(config.speech); }).catch(() => {});
+  if (!location.hostname.endsWith('github.io')) fetch('/api/config').then(response => response.ok ? response.json() : {}).then(config => { cloud = Boolean(config.speech); }).catch(() => {});
+  detectLocation('all', false);
 }

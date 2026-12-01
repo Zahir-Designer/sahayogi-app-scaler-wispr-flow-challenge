@@ -30,7 +30,7 @@ async function openApp(locale) {
     return elements.get(id);
   }
   const bridge = {
-    checkGuide() {}, stopReply() {}, stopVoice() {},
+    checkGuide() {}, stopReply() {}, stopVoice() {}, findNearby() {},
     askGuide(run) { globalThis.window.onSahayogiGuide(run, '{}'); },
     startVoice(run) { activeRun = run; },
     playReply(run, key, lang, gender) {
@@ -240,19 +240,28 @@ test('in-app bank list and tehsil list voice/text queries match locationQuery', 
   }
 });
 
-test('interactive 3-pin map and Odisha Patta Khajana/Panikar checker render on Home, Banking, and Tehsil', async () => {
+test('interactive 3-pin map hides Odisha pins when outside Odisha and shows them after selecting an Odisha place or GPS inside Odisha', async () => {
   const app = await openApp('en');
   assert.match(app.html(), /class="map-box"/);
-  assert.match(app.html(), /mapTab:bank/);
-  assert.match(app.html(), /mapTab:tehsil/);
-  assert.match(app.html(), /mapTab:ri/);
+  assert.match(app.html(), /data-form="place"/);
+  assert.doesNotMatch(app.html(), /pinPick:0/);
+
+  window.onSahayogiNearby(0, JSON.stringify({ status: 'outside_odisha', lat: 28.45, lon: 77.02, inOdisha: false, places: [] }));
+  assert.match(app.html(), /Outside Odisha/);
+  assert.doesNotMatch(app.html(), /pinPick:0/);
+
   const tehsilHtml = await app.click('tehsil');
   assert.match(tehsilHtml, /data-form="khajana"/);
   assert.match(tehsilHtml, /name="patta"/);
   assert.match(tehsilHtml, /Residential \(Khajana\)/);
   assert.match(tehsilHtml, /Agricultural \(Panikar\)/);
+
+  await app.click('tehsilPick:Khordha');
+  assert.match(app.html(), /pinPick:0/);
+
   const bankHtml = await app.click('banking');
   assert.match(bankHtml, /class="map-tab" aria-pressed="true" data-action="mapTab:bank"/);
+  assert.match(bankHtml, /pinPick:0/);
 });
 
 test('Odisha jargons for Khajana & Panikar and long Patta edge cases work cleanly', () => {

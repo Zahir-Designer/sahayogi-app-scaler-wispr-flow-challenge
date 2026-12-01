@@ -191,16 +191,15 @@ public final class MainActivity extends Activity {
         else if (requestCode == LOCATION_PERMISSION) {
             if (hasLocationPermission()) {
                 ensureLocationEnabled();
-                if (pendingNearbyRun >= 0) {
-                    int run = pendingNearbyRun;
-                    String type = pendingNearbyType;
-                    pendingNearbyRun = -1;
-                    pendingNearbyType = null;
-                    new AppControls().findNearby(run, type);
-                }
+                int run = pendingNearbyRun >= 0 ? pendingNearbyRun : 0;
+                String type = pendingNearbyType != null ? pendingNearbyType : "all";
+                pendingNearbyRun = -1;
+                pendingNearbyType = null;
+                new AppControls().findNearby(run, type);
             } else {
                 pendingNearbyRun = -1;
                 pendingNearbyType = null;
+                if (webView != null) webView.evaluateJavascript("window.onSahayogiNearby(0," + JSONObject.quote("{\"status\":\"no_permission\",\"places\":[]}") + ")", null);
             }
         }
     }
@@ -212,7 +211,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
-        if (webView != null) webView.onResume();
+        if (webView != null) {
+            webView.onResume();
+            if (hasLocationPermission()) new AppControls().findNearby(0, "all");
+        }
     }
 
     @Override protected void onStop() {
@@ -382,44 +384,62 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface public void findNearby(int run, String type) {
             remote.execute(() -> {
-                String data = "{\"places\":[]}";
+                JSONObject res = new JSONObject();
                 try {
-                    if (hasLocationPermission()) {
-                        if (!isDeviceLocationEnabled()) {
+                    res.put("places", new org.json.JSONArray());
+                    if (!hasLocationPermission()) {
+                        res.put("status", "no_permission");
+                        if (run > 0) {
+                            pendingNearbyRun = run;
+                            pendingNearbyType = type;
                             runOnUiThread(MainActivity.this::ensureLocationEnabled);
-                        } else {
-                            LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
-                            Location loc = null;
-                            if (lm != null) {
-                                loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-                                if (loc == null) loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-                                if (loc == null) loc = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER);
-                                if (loc == null && Build.VERSION.SDK_INT >= 30) {
-                                    final Location[] fresh = new Location[1];
-                                    final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
-                                    String prov = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER : LocationManager.GPS_PROVIDER;
-                                    try {
-                                        lm.getCurrentLocation(prov, null, getMainExecutor(), result -> {
-                                            fresh[0] = result;
-                                            latch.countDown();
-                                        });
-                                        latch.await(4, java.util.concurrent.TimeUnit.SECONDS);
-                                        loc = fresh[0];
-                                    } catch (Exception ignored) { }
-                                }
-                            }
-                            if (loc != null) {
-                                String q = "/api/nearby?lat=" + loc.getLatitude() + "&lon=" + loc.getLongitude() + "&type=" + ("tehsil".equals(type) ? "tehsil" : "bank");
-                                data = PilotSpeech.backend(q, null, null).toString();
+                        }
+                    } else if (!isDeviceLocationEnabled()) {
+                        res.put("status", "gps_off");
+                        if (run > 0) runOnUiThread(MainActivity.this::ensureLocationEnabled);
+                    } else {
+                        LocationManager lm = (LocationManager) getSystemService(LOCATION_SERVICE);
+                        Location loc = null;
+                        if (lm != null) {
+                            loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                            if (loc == null) loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                            if (loc == null) loc = lm.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER);
+                            if (loc == null && Build.VERSION.SDK_INT >= 30) {
+                                final Location[] fresh = new Location[1];
+                                final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+                                String prov = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) ? LocationManager.NETWORK_PROVIDER : LocationManager.GPS_PROVIDER;
+                                try {
+                                    lm.getCurrentLocation(prov, null, getMainExecutor(), result -> {
+                                        fresh[0] = result;
+                                        latch.countDown();
+                                    });
+                                    latch.await(4, java.util.concurrent.TimeUnit.SECONDS);
+                                    loc = fresh[0];
+                                } catch (Exception ignored) { }
                             }
                         }
-                    } else {
-                        pendingNearbyRun = run;
-                        pendingNearbyType = type;
-                        runOnUiThread(MainActivity.this::ensureLocationEnabled);
+                        if (loc == null) {
+                            res.put("status", "no_fix");
+                        } else {
+                            double lat = loc.getLatitude();
+                            double lon = loc.getLongitude();
+                            boolean inOdisha = lat >= 17.75 && lat <= 22.60 && lon >= 81.35 && lon <= 87.55;
+                            res.put("lat", lat);
+                            res.put("lon", lon);
+                            res.put("inOdisha", inOdisha);
+                            res.put("status", inOdisha ? "inside_odisha" : "outside_odisha");
+                            if (inOdisha) {
+                                try {
+                                    String kind = "tehsil".equals(type) ? "tehsil" : "all".equals(type) ? "all" : "bank";
+                                    String q = "/api/nearby?lat=" + lat + "&lon=" + lon + "&type=" + kind;
+                                    JSONObject net = PilotSpeech.backend(q, null, null);
+                                    if (net.has("places")) res.put("places", net.getJSONArray("places"));
+                                } catch (Exception ignored) { }
+                            }
+                        }
                     }
                 } catch (Exception ignored) { }
-                String out = data;
+                String out = res.toString();
                 runOnUiThread(() -> {
                     if (webView != null) webView.evaluateJavascript("window.onSahayogiNearby(" + run + "," + JSONObject.quote(out) + ")", null);
                 });
