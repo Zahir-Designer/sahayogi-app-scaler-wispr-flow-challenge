@@ -263,7 +263,12 @@ test('interactive 3-pin map hides Odisha pins when outside Odisha and shows them
   assert.match(app.html(), /google\.com\/maps/);
 
   await app.click('mapZoom:in');
-  assert.match(app.html(), /viewBox="60\.0 42\.0 240\.0 140\.0"/);
+  assert.match(app.html(), /viewBox="60\.0 48\.3 240\.0 193\.3"/);
+  assert.match(app.html(), /class="compare-grid"/);
+  assert.match(app.html(), /Nearest Bank/);
+  await app.click('mapZoom:reset');
+  await app.click('mapZoom:out');
+  assert.match(app.html(), /viewBox="-77\.1 -62\.1 514\.3 414\.3"/);
 
   const bankHtml = await app.click('banking');
   assert.match(bankHtml, /class="map-tab" aria-pressed="true" data-action="mapTab:bank"/);
@@ -309,5 +314,8 @@ test('Odisha PIN code lookup resolves valid Odisha PINs and rejects non-Odisha P
     const viewHtml = await app.click(action);
     assert.match(viewHtml, /class="map-box"/, `Missing map-box on view: ${action}`);
     assert.match(viewHtml, /data-form="place"/, `Missing PIN/place form on view: ${action}`);
+  }
+  for (const iconName of ['thiings-bank', 'thiings-finance', 'thiings-home', 'thiings-car', 'thiings-bike', 'thiings-farm', 'thiings-map', 'thiings-doc', 'thiings-cert']) {
+    assert.ok(existsSync(new URL(`../public/videos/${iconName}.jpg`, import.meta.url)), `Missing Thiings icon: ${iconName}`);
   }
 });

@@ -60,6 +60,8 @@ let selectedDistrict = 'Khordha';
 let selectedTehsil = null;
 let mapFilter = null;
 let mapZoom = 1;
+let mapPanX = 0;
+let mapPanY = 0;
 let selectedPinIdx = 0;
 let locationStatus = 'unknown'; // 'unknown' | 'checking' | 'inside' | 'outside' | 'gps_off' | 'denied'
 let gpsCoords = null;
@@ -91,8 +93,46 @@ function form() {
     <button class="primary" type="submit">${c().ask}${icon('arrow')}</button></form>`;
 }
 
+const thiingsByTopic = {
+  homeLoan: 'thiings-home',
+  carLoan: 'thiings-car',
+  bikeLoan: 'thiings-bike',
+  farmLoan: 'thiings-farm',
+  khajana: 'thiings-farm',
+  personalLoan: 'thiings-finance',
+  educationLoan: 'thiings-finance',
+  businessLoan: 'thiings-finance',
+  goldLoan: 'thiings-finance',
+  emi: 'thiings-finance',
+  funds: 'thiings-finance',
+  accounts: 'thiings-bank',
+  landRecord: 'thiings-map',
+  conversion: 'thiings-map',
+  boundary: 'thiings-map',
+  certificate: 'thiings-cert',
+  casteCert: 'thiings-cert',
+  residence: 'thiings-cert',
+};
+const thiingsByGlyph = {
+  bank: 'thiings-bank',
+  home: 'thiings-home',
+  car: 'thiings-car',
+  farm: 'thiings-farm',
+  calc: 'thiings-finance',
+  chart: 'thiings-finance',
+  land: 'thiings-map',
+  paper: 'thiings-doc',
+  stamp: 'thiings-doc',
+  people: 'thiings-doc',
+};
+function thiingsImg(action, glyph) {
+  const topicId = action?.startsWith('topic:') ? action.slice(6) : '';
+  const name = thiingsByTopic[topicId] || thiingsByGlyph[glyph] || 'thiings-doc';
+  return `<img src="/videos/${name}.jpg" alt="">`;
+}
+
 function row(action, label, glyph) {
-  return `<button class="guide-row" type="button" data-action="${action}"><span class="row-icon">${icon(glyph)}</span><span>${label}</span>${icon('arrow')}</button>`;
+  return `<button class="guide-row" type="button" data-action="${action}"><span class="row-icon">${thiingsImg(action, glyph)}</span><span>${label}</span>${icon('arrow')}</button>`;
 }
 
 function mic(home) {
@@ -186,9 +226,9 @@ function homeView() {
     ${nearbyAndRatesSection()}
     ${interactiveMapSection('all')}
     <section class="visual-grid" aria-label="${c().examples}">
-      <button class="visual-card" type="button" data-action="banking"><img src="/videos/icon-bank.jpg" alt=""><span>${t('banking')}</span></button>
-      <button class="visual-card" type="button" data-action="tehsil"><img src="/videos/icon-land.jpg" alt=""><span>${t('tehsil')}</span></button>
-      <button class="visual-card" type="button" data-action="topic:certificate"><img src="/videos/icon-doc.jpg" alt=""><span>${c().answerTitle}</span></button>
+      <button class="visual-card" type="button" data-action="banking"><img src="/videos/thiings-bank.jpg" alt=""><span>${t('banking')}</span></button>
+      <button class="visual-card" type="button" data-action="tehsil"><img src="/videos/thiings-map.jpg" alt=""><span>${t('tehsil')}</span></button>
+      <button class="visual-card" type="button" data-action="topic:certificate"><img src="/videos/thiings-cert.jpg" alt=""><span>${c().answerTitle}</span></button>
     </section>
     <section class="examples"><h2>${c().examples}</h2><div class="guide-list">
       ${row('topic:homeLoan', t('homePrompt'), 'bank')}
@@ -226,33 +266,45 @@ function activeMapMode(defaultMode) {
   return mapFilter || defaultMode;
 }
 
+function clampMapState() {
+  mapZoom = Math.min(3.2, Math.max(0.65, Math.round(mapZoom * 100) / 100));
+  const vw = 360 / mapZoom;
+  const vh = 290 / mapZoom;
+  const maxPanX = Math.max(90, Math.abs(360 - vw) / 2 + 40);
+  const maxPanY = Math.max(80, Math.abs(290 - vh) / 2 + 40);
+  mapPanX = Math.min(maxPanX, Math.max(-maxPanX, mapPanX));
+  mapPanY = Math.min(maxPanY, Math.max(-maxPanY, mapPanY));
+  return { vw, vh, vx: 180 - vw / 2 + mapPanX, vy: 145 - vh / 2 + mapPanY };
+}
+
 function buildMapPins(mode) {
   const place = manualPlace || selectedTehsil;
   const district = place?.district || selectedDistrict;
   const tehsil = place?.tehsil || odishaDistricts[district]?.[0] || district;
   const liveBanks = !manualPlace && locationStatus === 'inside'
     ? (nearbyData?.places || []).filter(p => p.type !== 'tehsil' && p.type !== 'ri').slice(0, 3)
-        .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM (Live GPS)', color: '#0041CA', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }))
+        .map((p, i) => ({ cat: 'bank', short: p.name.split(/\s+/)[0], name: p.name, km: p.km, role: 'Nearby Bank / ATM (Live GPS)', color: '#0041CA', action: 'topic:homeLoan', x: [88, 274, 76][i] || 110, y: [74, 86, 218][i] || 90 }))
     : [];
   const banks = liveBanks.length ? liveBanks : [
-    { cat: 'bank', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#0041CA', action: 'topic:homeLoan', x: 108, y: 58 },
-    { cat: 'bank', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#0041CA', action: 'topic:farmLoan', x: 256, y: 74 },
-    { cat: 'bank', name: `Canara / PNB · ${district}`, km: 3.4, role: 'Home, Car & Personal Loans', color: '#0041CA', action: 'topic:emi', x: 86, y: 156 },
+    { cat: 'bank', short: 'SBI', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#0041CA', action: 'topic:homeLoan', x: 88, y: 74 },
+    { cat: 'bank', short: 'OGB', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#0041CA', action: 'topic:farmLoan', x: 274, y: 86 },
+    { cat: 'bank', short: 'Canara/PNB', name: `Canara / PNB · ${district}`, km: 3.4, role: 'Home, Car & Personal Loans', color: '#0041CA', action: 'topic:emi', x: 76, y: 218 },
   ];
+  const altTehsil = odishaDistricts[district]?.[1] || tehsil;
   const tehsils = [
-    { cat: 'tehsil', name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#034F46', action: 'topic:conversion', x: 242, y: 42 },
-    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#034F46', action: 'topic:landRecord', x: 292, y: 142 },
+    { cat: 'tehsil', short: `${tehsil} Tehsil`, name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#034F46', action: 'topic:conversion', x: 244, y: 48 },
+    { cat: 'tehsil', short: `${altTehsil} Tehsil`, name: `${altTehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#034F46', action: 'topic:landRecord', x: 300, y: 184 },
   ];
   const ris = [
-    { cat: 'ri', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#C26D00', action: 'topic:khajana', x: 146, y: 168 },
-    { cat: 'ri', name: `${district} Collectorate & ADM Office`, km: 6.8, role: 'Collector Office · Appeals, Sec 22 OLR & NOC', color: '#C26D00', action: 'topic:objectedMutation', x: 274, y: 168 },
+    { cat: 'ri', short: 'RI Office', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#C26D00', action: 'topic:khajana', x: 124, y: 234 },
+    { cat: 'ri', short: 'Collectorate', name: `${district} Collectorate & ADM Office`, km: 6.8, role: 'Collector Office · Appeals, Sec 22 OLR & NOC', color: '#C26D00', action: 'topic:objectedMutation', x: 266, y: 240 },
   ];
   const pool = [...banks, ...tehsils, ...ris];
-  if (mode === 'bank') return pool.filter(p => p.cat === 'bank');
-  if (mode === 'tehsil') return pool.filter(p => p.cat === 'tehsil');
-  if (mode === 'ri') return pool.filter(p => p.cat === 'ri');
-  if (mode === 'revenue') return pool.filter(p => p.cat === 'tehsil' || p.cat === 'ri');
-  return pool;
+  if (mode === 'bank') return { pool, visible: pool.filter(p => p.cat === 'bank') };
+  if (mode === 'tehsil') return { pool, visible: pool.filter(p => p.cat === 'tehsil') };
+  if (mode === 'ri') return { pool, visible: pool.filter(p => p.cat === 'ri') };
+  if (mode === 'revenue') return { pool, visible: pool.filter(p => p.cat === 'tehsil' || p.cat === 'ri') };
+  return { pool, visible: pool };
 }
 
 function interactiveMapSection(defaultMode = 'all') {
@@ -292,16 +344,18 @@ function interactiveMapSection(defaultMode = 'all') {
     </section>`;
   }
 
-  const pins = buildMapPins(mode);
+  const { pool, visible: pins } = buildMapPins(mode);
   const picked = pins[selectedPinIdx % Math.max(1, pins.length)] || pins[0];
   const centerLabel = manualPlace ? placeLabel : t('youHere');
   const placeArea = manualPlace || selectedTehsil || { district: selectedDistrict, tehsil: odishaDistricts[selectedDistrict]?.[0] || selectedDistrict };
-  const vw = 360 / mapZoom;
-  const vh = 210 / mapZoom;
-  const vx = 180 - vw / 2;
-  const vy = 112 - vh / 2;
+  const { vw, vh, vx, vy } = clampMapState();
   const pinMapQuery = picked ? `${picked.name} ${placeArea.district} Odisha` : `${placeArea.tehsil} ${placeArea.district} Odisha`;
   const pinMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(pinMapQuery)}`;
+  const nearBank = pool.find(p => p.cat === 'bank');
+  const nearTehsil = pool.find(p => p.cat === 'tehsil');
+  const nearRi = pool.find(p => p.cat === 'ri');
+  const gpsTag = gpsCoords ? `${gpsCoords.lat.toFixed(2)}°N, ${gpsCoords.lon.toFixed(2)}°E` : '';
+
   return `<section class="map-box" aria-label="${t('mapTitle')}">
     <div class="map-head">
       <h2>${t('mapTitle')}${manualPlace ? ` · ${text(manualPlace.tehsil)}` : ''}</h2>
@@ -309,37 +363,48 @@ function interactiveMapSection(defaultMode = 'all') {
       <button type="button" class="helpline-pill" data-action="locate">${icon('pin')}${t('updateLoc')}</button>
     </div>
     ${placeFormHtml}
-    ${manualPlace && locationStatus === 'outside' ? `<p class="manual-banner">Showing Odisha map for <strong>${text(centerLabel)}</strong> (GPS is outside Odisha).</p>` : ''}
+    ${manualPlace && locationStatus === 'outside' ? `<p class="manual-banner">Showing Odisha map for <strong>${text(centerLabel)}</strong> (live GPS${gpsTag ? ` ${gpsTag}` : ''} is outside Odisha).</p>` : ''}
+    <div class="compare-grid" aria-label="${t('compareYourLoc')}">
+      <div class="compare-stat is-you"><small>${t('compareYourLoc')}</small><strong>${text(centerLabel)}${manualPlace?.pin ? ` · PIN ${text(manualPlace.pin)}` : ''}</strong><span>${gpsTag ? `GPS: ${gpsTag} · ` : ''}${t('tehsilAreaTitle')}</span></div>
+      ${nearBank ? `<button type="button" class="compare-stat" data-action="mapTab:bank"><small>${t('compareBank')}</small><strong>${nearBank.km} km</strong><span>${text(nearBank.short)}</span></button>` : ''}
+      ${nearTehsil ? `<button type="button" class="compare-stat" data-action="mapTab:tehsil"><small>${t('compareTehsil')}</small><strong>${nearTehsil.km} km</strong><span>${text(nearTehsil.short)}</span></button>` : ''}
+      ${nearRi ? `<button type="button" class="compare-stat" data-action="mapTab:ri"><small>${t('compareRi')}</small><strong>${nearRi.km} km</strong><span>${text(nearRi.short)}</span></button>` : ''}
+    </div>
     <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
     <div class="map-svg-wrap">
       <div class="map-zoom" aria-label="Map zoom">
         <button type="button" data-action="mapZoom:in" aria-label="Zoom in">+</button>
         <button type="button" data-action="mapZoom:out" aria-label="Zoom out">−</button>
-        ${mapZoom > 1 ? `<button type="button" data-action="mapZoom:reset" aria-label="Reset zoom">1x</button>` : ''}
+        ${mapZoom !== 1 || mapPanX !== 0 || mapPanY !== 0 ? `<button type="button" data-action="mapZoom:reset" aria-label="Reset zoom">1x</button>` : ''}
       </div>
       <svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="${t('mapTitle')}">
         <defs><pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#ECECE6" stroke-width="1"/></pattern></defs>
-        <rect width="360" height="210" fill="#F7F7F4"/><rect width="360" height="210" fill="url(#mgrid)"/>
-        <path d="M20 175 L180 112 L340 48 M180 112 L270 172 M180 112 L110 44" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
-        <circle cx="180" cy="112" r="46" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
-        <circle cx="180" cy="112" r="92" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
-        ${pins.filter(p => p.cat === 'tehsil').map(p => `<circle cx="${p.x}" cy="${p.y}" r="38" fill="#034F46" opacity=".10" stroke="#034F46" stroke-width="1" stroke-dasharray="3 3"/>`).join('')}
-        ${pins.map(p => `<line x1="180" y1="112" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/>`).join('')}
+        <rect x="-180" y="-150" width="720" height="590" fill="#F7F7F4"/><rect x="-180" y="-150" width="720" height="590" fill="url(#mgrid)"/>
+        <path d="M-20 250 L180 145 L390 42 M180 145 L320 260 M180 145 L70 30 M180 145 L180 285" stroke="#ffffff" stroke-width="11" stroke-linecap="round" fill="none"/>
+        <circle cx="180" cy="145" r="46" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
+        <circle cx="180" cy="145" r="92" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
+        <circle cx="180" cy="145" r="134" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
+        <text x="180" y="96" text-anchor="middle" font-size="8" font-weight="600" fill="#6E6E64" stroke="none">2 km</text>
+        <text x="180" y="50" text-anchor="middle" font-size="8" font-weight="600" fill="#6E6E64" stroke="none">4 km</text>
+        <text x="180" y="10" text-anchor="middle" font-size="8" font-weight="600" fill="#6E6E64" stroke="none">6 km · N</text>
+        ${pins.filter(p => p.cat === 'tehsil').map(p => `<circle cx="${p.x}" cy="${p.y}" r="42" fill="#034F46" opacity=".09" stroke="#034F46" stroke-width="1" stroke-dasharray="3 3"/>`).join('')}
+        ${pins.map(p => `<line x1="180" y1="145" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.6" stroke-dasharray="4 3" opacity=".72"/>`).join('')}
         <g>
-          <circle cx="180" cy="112" r="14" fill="#1A1A1A" opacity=".14"/>
-          <circle cx="180" cy="112" r="8" fill="#1A1A1A" stroke="#ffffff" stroke-width="2.5"/>
-          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${text(centerLabel)}</text>
+          <circle cx="180" cy="145" r="15" fill="#1A1A1A" opacity=".14"/>
+          <circle cx="180" cy="145" r="8.5" fill="#1A1A1A" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="180" y="166" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round">YOU · ${text(centerLabel)}</text>
         </g>
         ${pins.map((p, idx) => {
           const active = picked && p.name === picked.name;
           return `<g class="map-pin" data-action="pinPick:${idx}" tabindex="0" role="button" aria-label="${text(p.name)} (${p.km} km)">
             ${active ? `<circle cx="${p.x}" cy="${p.y}" r="16" fill="${p.color}" opacity=".22"/>` : ''}
             <circle cx="${p.x}" cy="${p.y}" r="${active ? 10 : 8}" fill="${p.color}" stroke="#ffffff" stroke-width="2.5"/>
-            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${p.km} km</text>
+            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="8.8" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round">${text(p.short)} · ${p.km} km</text>
           </g>`;
         }).join('')}
       </svg>
     </div>
+    <div class="map-pin-hint"><span>${t('pinchHint')}</span><span>${Math.round(mapZoom * 100)}%</span></div>
     <div class="map-legend">
       <span><i class="pin-dot pin-self"></i>${text(centerLabel)}</span>
       <span><i class="pin-dot pin-bank"></i>${t('filterBank')}</span>
@@ -415,7 +480,7 @@ function tehsilDirectorySection(inline = false) {
 }
 
 function libraryView() {
-  return `<section class="library-head ${page}"><span class="library-icon">${icon(page === 'banking' ? 'bank' : 'land')}</span>
+  return `<section class="library-head ${page}"><span class="library-icon"><img src="/videos/${page === 'banking' ? 'thiings-bank' : 'thiings-map'}.jpg" alt=""></span>
     <div><h1 tabindex="-1">${t(page)}</h1><p>${t(`${page}Intro`)}</p></div></section>
     ${form()}${interactiveMapSection(page === 'banking' ? 'bank' : 'revenue')}${tehsilDirectorySection()}${groups[page].map(group => `<section class="catalog"><h2>${localized(group.title)}</h2><div class="guide-list">${group.ids.map(id =>
       row(`topic:${id}`, title(id), guides[id]?.icon || 'paper')).join('')}</div></section>`).join('')}`;
@@ -1303,9 +1368,9 @@ document.addEventListener('click', event => {
     render();
   }
   else if (name === 'mapZoom') {
-    if (value === 'in') mapZoom = mapZoom < 1.5 ? 1.5 : 2.2;
-    else if (value === 'out') mapZoom = mapZoom > 1.5 ? 1.5 : 1;
-    else mapZoom = 1;
+    if (value === 'in') mapZoom = mapZoom < 1.5 ? 1.5 : Math.min(3.2, mapZoom + 0.5);
+    else if (value === 'out') mapZoom = mapZoom > 1.5 ? 1.5 : mapZoom > 1 ? 1 : 0.7;
+    else { mapZoom = 1; mapPanX = 0; mapPanY = 0; }
     render();
   }
   else if (name === 'pinPick') {
@@ -1383,6 +1448,63 @@ screen.addEventListener('submit', event => {
   }
   else void ask(fields.get('question'));
 });
+
+let mapGesture = null;
+screen.addEventListener('touchstart', event => {
+  const wrap = event.target.closest?.('.map-svg-wrap');
+  if (!wrap || event.target.closest?.('.map-zoom')) return;
+  if (event.touches.length === 2) {
+    const [a, b] = event.touches;
+    mapGesture = { type: 'pinch', dist: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY), startZoom: mapZoom };
+  } else if (event.touches.length === 1) {
+    const t0 = event.touches[0];
+    mapGesture = { type: 'pan', x: t0.clientX, y: t0.clientY, startPanX: mapPanX, startPanY: mapPanY, moved: false };
+  }
+}, { passive: true });
+
+screen.addEventListener('touchmove', event => {
+  if (!mapGesture) return;
+  const svg = screen.querySelector('.map-svg-wrap svg');
+  if (!svg) return;
+  if (mapGesture.type === 'pinch' && event.touches.length === 2) {
+    event.preventDefault();
+    const [a, b] = event.touches;
+    const nextDist = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+    if (mapGesture.dist > 0) {
+      mapZoom = mapGesture.startZoom * (nextDist / mapGesture.dist);
+      const { vw, vh, vx, vy } = clampMapState();
+      svg.setAttribute('viewBox', `${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    }
+  } else if (mapGesture.type === 'pan' && event.touches.length === 1) {
+    const t0 = event.touches[0];
+    const dx = t0.clientX - mapGesture.x;
+    const dy = t0.clientY - mapGesture.y;
+    if (!mapGesture.moved && Math.hypot(dx, dy) < 6) return;
+    mapGesture.moved = true;
+    event.preventDefault();
+    const scale = (360 / mapZoom) / Math.max(240, svg.clientWidth || 320);
+    mapPanX = mapGesture.startPanX - dx * scale;
+    mapPanY = mapGesture.startPanY - dy * scale;
+    const { vw, vh, vx, vy } = clampMapState();
+    svg.setAttribute('viewBox', `${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  }
+}, { passive: false });
+
+screen.addEventListener('touchend', () => {
+  if (!mapGesture) return;
+  const didPanOrPinch = mapGesture.type === 'pinch' || mapGesture.moved;
+  mapGesture = null;
+  if (didPanOrPinch) render();
+});
+
+screen.addEventListener('wheel', event => {
+  const wrap = event.target.closest?.('.map-svg-wrap');
+  if (!wrap) return;
+  event.preventDefault();
+  mapZoom *= event.deltaY < 0 ? 1.15 : 0.87;
+  clampMapState();
+  render();
+}, { passive: false });
 
 render();
 if (android) {

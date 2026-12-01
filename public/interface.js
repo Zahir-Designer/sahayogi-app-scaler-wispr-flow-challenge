@@ -152,6 +152,11 @@ export const labels = {
   placeNotFound: ['Please enter a valid Odisha PIN code (751001–770999) or Odisha town/tehsil name like Cuttack, Puri, or Sambalpur.', 'ଓଡ଼ିଶାର ସଠିକ୍ PIN କୋଡ୍ (751001–770999) କିମ୍ବା କଟକ, ପୁରୀ ଭଳି ଜାଗାର ନାମ ଲେଖନ୍ତୁ।', 'कृपया ओडिशा का सही PIN कोड (751001–770999) या कटक, पुरी जैसा स्थान लिखें।'],
   pinOutsideOdisha: ['That PIN code is outside Odisha. Sahayogi covers Odisha PIN codes (751001–770999). Type an Odisha PIN or place name.', 'ଏହି PIN କୋଡ୍ ଓଡ଼ିଶା ବାହାରେ ଅଛି। ଓଡ଼ିଶାର PIN (751001–770999) ବା ଜାଗା ନାମ ଲେଖନ୍ତୁ।', 'यह PIN कोड ओडिशा से बाहर का है। कृपया ओडिशा का PIN (751001–770999) या स्थान लिखें।'],
   tehsilAreaTitle: ['Area & Villages Covered (~15–25 km jurisdiction)', 'ଏହି ତହସିଲ ଅଧୀନରେ ଥିବା ଅଞ୍ଚଳ (ପ୍ରାୟ ୧୫–୨୫ କିମି)', 'इस तहसील के अंतर्गत आने वाला क्षेत्र (~15–25 किमी)'],
+  pinchHint: ['Pinch with 2 fingers or drag to zoom & pan', '୨ ଆଙ୍ଗୁଠିରେ ଜୁମ୍ ଓ ଘୁଞ୍ଚାନ୍ତୁ', '2 उँगलियों से ज़ूम और ड्रैग करें'],
+  compareYourLoc: ['Your Location', 'ଆପଣଙ୍କ ଜାଗା', 'आपका स्थान'],
+  compareBank: ['Nearest Bank', 'ପାଖ ବ୍ୟାଙ୍କ', 'नज़दीकी बैंक'],
+  compareTehsil: ['Nearest Tehsil', 'ପାଖ ତହସିଲ', 'नज़दीकी तहसील'],
+  compareRi: ['RI & Collector', 'RI ଓ କଲେକ୍ଟର', 'RI व कलेक्टर'],
 };
 
 export const voiceLines = {};

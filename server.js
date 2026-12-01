@@ -23,7 +23,8 @@ const files = new Map([
 for (const { image } of Object.values(documents)) {
   if (image) files.set(`/documents/${image}.jpg`, [`documents/${image}.jpg`, 'image/jpeg']);
 }
-for (const scene of ['scene-conversion', 'scene-tehsil', 'scene-bank', 'icon-bank', 'icon-land', 'icon-doc', 'mascot-buddy']) {
+for (const scene of ['scene-conversion', 'scene-tehsil', 'scene-bank', 'icon-bank', 'icon-land', 'icon-doc', 'mascot-buddy',
+  'thiings-bank', 'thiings-finance', 'thiings-home', 'thiings-car', 'thiings-bike', 'thiings-farm', 'thiings-map', 'thiings-doc', 'thiings-cert']) {
   files.set(`/videos/${scene}.jpg`, [`videos/${scene}.jpg`, 'image/jpeg']);
 }
 const mimeExtensions = new Map([['audio/webm', 'webm'], ['audio/mp4', 'm4a'], ['audio/wav', 'wav'], ['audio/ogg', 'ogg']]);
