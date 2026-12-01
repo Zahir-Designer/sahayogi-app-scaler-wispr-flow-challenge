@@ -146,10 +146,11 @@ export const labels = {
   outsideOdishaTitle: ['Outside Odisha — Type a location to check', 'ଆପଣ ଓଡ଼ିଶା ବାହାରେ ଅଛନ୍ତି — ଜାଗାର ନାମ ଲେଖନ୍ତୁ', 'आप ओडिशा से बाहर हैं — स्थान का नाम लिखें'],
   outsideOdishaBody: ['You are currently outside Odisha, so nearby banks and Tehsil offices cannot be shown automatically. Type an Odisha location (town, block, or tehsil) you want to check:', 'ଆପଣ ଏବେ ଓଡ଼ିଶା ବାହାରେ ଅଛନ୍ତି, ତେଣୁ ପାଖ ବ୍ୟାଙ୍କ ବା ତହସିଲ ଦେଖାଯାଇପାରିବ ନାହିଁ। ଓଡ଼ିଶାର କେଉଁ ଜାଗା ଦେଖିବାକୁ ଚାହୁଁଛନ୍ତି ଲେଖନ୍ତୁ:', 'आप अभी ओडिशा से बाहर हैं, इसलिए नज़दीकी बैंक और तहसील नहीं दिखाए जा सकते। कृपया ओडिशा का वह स्थान लिखें जिसे आप देखना चाहते हैं:'],
   needLocationBody: ['Turn on GPS to check banks & Tehsils near you in Odisha, or type an Odisha location below:', 'ଓଡ଼ିଶାରେ ଆପଣଙ୍କ ପାଖ ବ୍ୟାଙ୍କ ଓ ତହସିଲ ଦେଖିବାକୁ GPS ଚାଲୁ କରନ୍ତୁ କିମ୍ବା ତଳେ ଜାଗାର ନାମ ଲେଖନ୍ତୁ:', 'ओडिशा में अपने पास के बैंक और तहसील देखने के लिए GPS चालू करें या नीचे कोई स्थान लिखें:'],
-  typeLocPlaceholder: ['Type Odisha location (e.g. Cuttack, Pipili, Mayurbhanj)…', 'ଓଡ଼ିଶାର ଜାଗା ଲେଖନ୍ତୁ (ଯେପରି କଟକ, ପିପିଲି)…', 'ओडिशा का स्थान लिखें (जैसे कटक, पिपिली)…'],
-  checkLocBtn: ['Check Location', 'ଜାଗା ଦେଖନ୍ତୁ', 'स्थान देखें'],
+  typeLocPlaceholder: ['Type Odisha PIN (e.g. 751001) or place (Cuttack)…', 'ଓଡ଼ିଶା PIN (751001) ବା ଜାଗା ଲେଖନ୍ତୁ…', 'ओडिशा PIN (751001) या स्थान लिखें…'],
+  checkLocBtn: ['Check Place / PIN', 'ଜାଗା / PIN ଦେଖନ୍ତୁ', 'स्थान / PIN देखें'],
   clearLocBtn: ['Clear Place', 'ହଟାନ୍ତୁ', 'हटाएँ'],
-  placeNotFound: ['Could not find that place in Odisha. Try a district or tehsil name like Cuttack, Puri, Bhubaneswar, or Sambalpur.', 'ଓଡ଼ିଶାରେ ସେହି ଜାଗା ମିଳିଲା ନାହିଁ। କଟକ, ପୁରୀ, ଭୁବନେଶ୍ୱର ବା ସମ୍ବଲପୁର ଭଳି ଜିଲ୍ଲା/ତହସିଲ ନାମ ଲେଖନ୍ତୁ।', 'ओडिशा में यह स्थान नहीं मिला। कटक, पुरी, भुवनेश्वर या संबलपुर जैसा ज़िला/तहसील नाम लिखें।'],
+  placeNotFound: ['Please enter a valid Odisha PIN code (751001–770999) or Odisha town/tehsil name like Cuttack, Puri, or Sambalpur.', 'ଓଡ଼ିଶାର ସଠିକ୍ PIN କୋଡ୍ (751001–770999) କିମ୍ବା କଟକ, ପୁରୀ ଭଳି ଜାଗାର ନାମ ଲେଖନ୍ତୁ।', 'कृपया ओडिशा का सही PIN कोड (751001–770999) या कटक, पुरी जैसा स्थान लिखें।'],
+  pinOutsideOdisha: ['That PIN code is outside Odisha. Sahayogi covers Odisha PIN codes (751001–770999). Type an Odisha PIN or place name.', 'ଏହି PIN କୋଡ୍ ଓଡ଼ିଶା ବାହାରେ ଅଛି। ଓଡ଼ିଶାର PIN (751001–770999) ବା ଜାଗା ନାମ ଲେଖନ୍ତୁ।', 'यह PIN कोड ओडिशा से बाहर का है। कृपया ओडिशा का PIN (751001–770999) या स्थान लिखें।'],
   tehsilAreaTitle: ['Area & Villages Covered (~15–25 km jurisdiction)', 'ଏହି ତହସିଲ ଅଧୀନରେ ଥିବା ଅଞ୍ଚଳ (ପ୍ରାୟ ୧୫–୨୫ କିମି)', 'इस तहसील के अंतर्गत आने वाला क्षेत्र (~15–25 किमी)'],
 };
 

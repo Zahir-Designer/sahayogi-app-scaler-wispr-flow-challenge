@@ -1,7 +1,7 @@
 import { copy } from './copy.js';
 import { labels, voiceLines } from './interface.js';
 import { guides, documents, groups } from './library.js';
-import { odishaDistricts, findTehsil } from './odisha-tehsils.js';
+import { odishaDistricts, findTehsil, lookupOdishaPin } from './odisha-tehsils.js';
 import { identifyTopic, normalize, repayment, spokenLoan, validTopic, certificateMatch, bankName, greeting, loanValue, locationQuery, lowRateQuery, helpQuery, khajanaEstimate } from './assist.js';
 
 const elem = id => document.getElementById(id);
@@ -210,7 +210,7 @@ function tourModal() {
       ${tourStep === 0 ? monkeySvg('point') : `<img src="/videos/${img}.jpg" alt="">`}
       <h2>${text(heading)}</h2>
       <p>${text(body)}</p>
-      <div class="tour-safe">✕ ${text(t('tourSafeNote'))}</div>
+      <div class="tour-safe">${icon('shield')}<span>${text(t('tourSafeNote'))}</span></div>
       <div class="tour-dots">${slides.map((_, idx) => `<span data-on="${idx === tourStep}"></span>`).join('')}</div>
       <div class="tour-actions">
         ${btn('tour:close', t('tourSkip'), '')}
@@ -263,10 +263,12 @@ function interactiveMapSection(defaultMode = 'all') {
       : [['all', t('filterAll')], ['bank', t('filterBank')], ['tehsil', t('filterTehsil')], ['ri', t('filterRi')]];
 
   const placeFormHtml = `<form class="place-form" data-form="place">
-    <input name="place" maxlength="80" placeholder="${t('typeLocPlaceholder')}" value="${manualPlace ? text(`${manualPlace.tehsil}, ${manualPlace.district}`) : ''}" required>
+    <input name="place" maxlength="80" autocomplete="postal-code" placeholder="${t('typeLocPlaceholder')}" value="${manualPlace ? text(`${manualPlace.pin ? `${manualPlace.pin} · ` : ''}${manualPlace.tehsil}, ${manualPlace.district}`) : ''}" required>
     <button type="submit" class="primary">${t('checkLocBtn')}</button>
     ${manualPlace ? `<button type="button" class="secondary" data-action="clearPlace">${t('clearLocBtn')}</button>` : ''}
   </form>${placeError ? `<p class="status" style="color:#be123c;margin-bottom:8px">${text(placeError)}</p>` : ''}`;
+
+  const pinBadge = `<span class="pin-badge">${icon('pin')}${manualPlace?.pin ? `PIN ${text(manualPlace.pin)}` : 'PIN 751–770'}</span>`;
 
   if (!canShowMap) {
     const isOutside = locationStatus === 'outside';
@@ -275,7 +277,8 @@ function interactiveMapSection(defaultMode = 'all') {
     return `<section class="map-box" aria-label="${t('mapTitle')}">
       <div class="map-head">
         <h2>${heading}</h2>
-        <button type="button" class="helpline-pill" data-action="locate">📍 ${t('updateLoc')}</button>
+        ${pinBadge}
+        <button type="button" class="helpline-pill" data-action="locate">${icon('pin')}${t('updateLoc')}</button>
       </div>
       <div class="map-tabs">${tabList.map(([id, label]) => `<button type="button" class="map-tab" aria-pressed="${mode === id}" data-action="mapTab:${id}">${label}</button>`).join('')}</div>
       <div class="outside-notice">
@@ -299,7 +302,8 @@ function interactiveMapSection(defaultMode = 'all') {
   return `<section class="map-box" aria-label="${t('mapTitle')}">
     <div class="map-head">
       <h2>${t('mapTitle')}${manualPlace ? ` · ${text(manualPlace.tehsil)}` : ''}</h2>
-      <button type="button" class="helpline-pill" data-action="locate">📍 ${t('updateLoc')}</button>
+      ${pinBadge}
+      <button type="button" class="helpline-pill" data-action="locate">${icon('pin')}${t('updateLoc')}</button>
     </div>
     ${placeFormHtml}
     ${manualPlace && locationStatus === 'outside' ? `<p class="status" style="margin:0 0 8px"><strong>${text(`${manualPlace.tehsil}, ${manualPlace.district}`)}</strong> (${text(t('outsideOdishaTitle'))})</p>` : ''}
@@ -321,14 +325,14 @@ function interactiveMapSection(defaultMode = 'all') {
         <g>
           <circle cx="180" cy="112" r="14" fill="#0f172a" opacity=".16"/>
           <circle cx="180" cy="112" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
-          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" stroke="none">${text(centerLabel)}</text>
+          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${text(centerLabel)}</text>
         </g>
         ${pins.map((p, idx) => {
           const active = picked && p.name === picked.name;
           return `<g class="map-pin" data-action="pinPick:${idx}" tabindex="0" role="button" aria-label="${text(p.name)} (${p.km} km)">
             ${active ? `<circle cx="${p.x}" cy="${p.y}" r="16" fill="${p.color}" opacity=".22"/>` : ''}
             <circle cx="${p.x}" cy="${p.y}" r="${active ? 10 : 8}" fill="${p.color}" stroke="#ffffff" stroke-width="2.5"/>
-            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" stroke="none">${p.km} km</text>
+            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${p.km} km</text>
           </g>`;
         }).join('')}
       </svg>
@@ -343,9 +347,9 @@ function interactiveMapSection(defaultMode = 'all') {
       <strong>${text(picked.name)} · ${picked.km} km</strong>
       <p>${text(picked.role)}</p>
       <div class="visit-actions">
-        <button type="button" class="helpline-pill" data-action="${picked.action}">📄 ${t('openGuide')}</button>
-        <a class="helpline-pill" href="${pinMapUrl}" target="_blank" rel="noopener noreferrer">🗺️ ${t('openMaps')}</a>
-        <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
+        <button type="button" class="helpline-pill" data-action="${picked.action}">${icon('paper')}${t('openGuide')}</button>
+        <a class="helpline-pill" href="${pinMapUrl}" target="_blank" rel="noopener noreferrer">${icon('land')}${t('openMaps')}</a>
+        <a class="helpline-pill" href="tel:18003456770">${icon('phone')}1800-345-6770</a>
       </div>
     </div>` : ''}
     <div class="tehsil-chips">${pins.map((p, idx) => `<button type="button" class="rate-chip" data-action="pinPick:${idx}"><span class="rate-bank">${text(p.name)}</span><span class="rate-val">${p.km} km · ${p.cat === 'bank' ? t('filterBank') : p.cat === 'ri' ? t('filterRi') : t('filterTehsil')}</span></button>`).join('')}</div>
@@ -384,11 +388,11 @@ function tehsilCardHtml() {
       Covers nearby Gram Panchayats, RI Circles &amp; Mouzas (revenue villages) under <strong>${text(tehsil)} Tahasil</strong> (1 of ${distCount} tehsils in ${text(district)} District). Verify your exact village/Mouza under this Tehsil at <em>bhulekh.ori.nic.in</em> → District → Tahasil → RI Circle → Mouza.
     </div>
     <div class="visit-actions">
-      <button type="button" class="helpline-pill" data-action="topic:conversion">📄 ${title('conversion')}</button>
-      <button type="button" class="helpline-pill" data-action="topic:landRecord">🗺️ ${title('landRecord')}</button>
-      <button type="button" class="helpline-pill" data-action="topic:mutation">✍️ ${title('mutation')}</button>
-      <a class="helpline-pill" href="${mapOfficeUrl}" target="_blank" rel="noopener noreferrer">📍 ${t('openMaps')}</a>
-      <a class="helpline-pill" href="tel:18003456770">📞 1800-345-6770</a>
+      <button type="button" class="helpline-pill" data-action="topic:conversion">${icon('paper')}${title('conversion')}</button>
+      <button type="button" class="helpline-pill" data-action="topic:landRecord">${icon('land')}${title('landRecord')}</button>
+      <button type="button" class="helpline-pill" data-action="topic:mutation">${icon('stamp')}${title('mutation')}</button>
+      <a class="helpline-pill" href="${mapOfficeUrl}" target="_blank" rel="noopener noreferrer">${icon('pin')}${t('openMaps')}</a>
+      <a class="helpline-pill" href="tel:18003456770">${icon('phone')}1800-345-6770</a>
     </div>
     <p class="footnote" style="margin-top:10px"><strong>${t('banksInTehsil')}:</strong> SBI · Odisha Gramya Bank · Canara Bank · PNB · Bank of Baroda · HDFC · ICICI</p></section>`;
 }
@@ -569,16 +573,16 @@ function contactCard(id, guide) {
     <strong>${t('askFirstTitle')}</strong>
     <ul class="docs-list">${askQs.map(q => `<li>${localized(q)}</li>`).join('')}</ul>
     <p class="footnote"><strong>${t('helplineLabel')}:</strong></p>
-    <div class="helpline-row">${helplines.map(([name, num]) => `<a class="helpline-pill" href="tel:${num}">📞 ${text(name)} (${num})</a>`).join('')}</div>
+    <div class="helpline-row">${helplines.map(([name, num]) => `<a class="helpline-pill" href="tel:${num}">${icon('phone')}${text(name)} (${num})</a>`).join('')}</div>
     <form class="visit-form" data-form="visit">
       <label>${t('officerPhone')}<input type="tel" name="phone" maxlength="15" placeholder="98XXXXXXXX" value="${text(savedPhone)}"></label>
       <label>${t('visitWhen')}<input type="text" name="when" maxlength="40" placeholder="Tomorrow 11 AM" value="${text(savedWhen)}"></label>
       <button class="secondary" type="submit">${t('saveVisit')}</button>
     </form>
     ${digits.length === 10 ? `<div class="visit-actions">
-      <a class="helpline-pill" href="tel:+91${digits}">📞 ${t('callOfficer')}</a>
-      <a class="helpline-pill" href="sms:+91${digits}?body=${msg}">💬 ${t('smsOfficer')}</a>
-      <a class="helpline-pill" href="https://wa.me/91${digits}?text=${msg}" target="_blank" rel="noopener noreferrer">🟢 ${t('waOfficer')}</a>
+      <a class="helpline-pill" href="tel:+91${digits}">${icon('phone')}${t('callOfficer')}</a>
+      <a class="helpline-pill" href="sms:+91${digits}?body=${msg}">${icon('arrow')}${t('smsOfficer')}</a>
+      <a class="helpline-pill" href="https://wa.me/91${digits}?text=${msg}" target="_blank" rel="noopener noreferrer">${icon('external')}${t('waOfficer')}</a>
     </div>` : ''}
   </section>`;
 }
@@ -609,6 +613,7 @@ function guideView() {
     ${ratesSection(guide)}
     ${calculator(guide)}
     ${contactCard(topic, guide)}
+    ${interactiveMapSection(guide.tab === 'banking' ? 'bank' : 'revenue')}
     ${link(guide.source, t('openSource'))}
   </article>`;
 }
@@ -631,6 +636,7 @@ function certificateView() {
     ${!branch || page === 'unsure' ? paperSample() : ''}
     ${!branch ? `<div class="guide-actions">${row('scan', t('compare'), 'photo')}</div><h2>${c().followup}</h2>
       <div class="guide-list">${['have','need','unsure'].map(id => row(id, c()[id], id === 'have' ? 'check' : 'paper')).join('')}</div>` : ''}
+    ${interactiveMapSection('revenue')}
     <p class="footnote">${t('compareOnly')}</p></article>`;
 }
 
@@ -640,6 +646,7 @@ function documentView() {
     <p>${t('formDifferent')}</p>
     ${document.image ? `<figure class="document-preview"><img src="/documents/${document.image}.jpg" alt="${text(localized(document.title))}">
       <figcaption>${t('realPreview')}</figcaption></figure>` : ''}
+    ${interactiveMapSection(topic && guides[topic]?.tab === 'banking' ? 'bank' : 'all')}
     ${link(document.url, t('sourceDocument'))}</article>`;
 }
 
@@ -648,6 +655,7 @@ function compareView() {
     <p>${t(android ? 'compareNote' : 'noScan')}</p>${android ? btn('photo', t('choosePhoto'), 'photo', 'primary') : ''}
     ${scanResult ? `<section class="plain" role="status"><p>${t(scanResult)}</p>${speechActions(false)}</section>` : ''}
     ${paperSample()}
+    ${interactiveMapSection('revenue')}
     <p class="footnote">${t('compareOnly')}</p>
     <div class="guide-actions">${row('need', c().need, 'paper')}</div></article>`;
 }
@@ -660,7 +668,8 @@ function settingsView() {
       <button type="button" class="secondary" lang="en" aria-pressed="${language === 'en'}" data-action="lang:en">English</button></div>
     <h2>${t('settings')}</h2><div class="setting-options">${['female','male'].map(id =>
       `<button type="button" class="secondary" aria-pressed="${gender === id}" data-action="gender:${id}">${icon('volume')}${t(id)}</button>`).join('')}</div>
-    <p>${t('voiceHelp')}</p><p>${t(cloud ? 'coachOn' : 'coachOff')}</p></article>`;
+    <p>${t('voiceHelp')}</p><p>${t(cloud ? 'coachOn' : 'coachOff')}</p>
+    ${interactiveMapSection('all')}</article>`;
 }
 
 function render(focus = false) {
@@ -669,7 +678,10 @@ function render(focus = false) {
   elem('language').textContent = langNames[upcoming];
   elem('language').lang = upcoming;
   elem('settings').setAttribute('aria-label', t('settings'));
-  elem('tour-btn')?.setAttribute('aria-label', t('tourBtn'));
+  const tourBtn = elem('tour-btn');
+  tourBtn?.setAttribute('aria-label', t('tourBtn'));
+  const controls = document.querySelector?.('.top-controls');
+  if (tourBtn && controls && !controls.contains(tourBtn)) controls.append(tourBtn);
   const muteBtn = elem('mute-btn');
   if (muteBtn) {
     muteBtn.setAttribute('aria-pressed', String(muted));
@@ -768,6 +780,10 @@ function show(next, { id, speak = true, keep = false } = {}) {
     loanStage = '';
     loanDraft = [];
     fallbackReplyKey = undefined;
+  }
+  if (next !== page) {
+    mapFilter = null;
+    selectedPinIdx = 0;
   }
   page = next;
   if (id || next === 'home' || inLibrary()) topic = id;
@@ -980,18 +996,27 @@ async function ask(input) {
     updateVoice('idle', voiceLines[language].lowRates);
     return say('lowRates');
   }
-  const tehsilHit = findTehsil(input);
-  if (tehsilHit && (!id || /tehsil|tahasil|office|where|near|ତହସିଲ|ତହଶିଲ|କୋଉଠି|କେଉଁଠି|तहसील|कहाँ/.test(q))) {
+  const pinHit = lookupOdishaPin(input);
+  if (pinHit && !pinHit.valid) {
+    manualPlace = null;
+    placeError = t('pinOutsideOdisha');
+    updateVoice('idle', t('pinOutsideOdisha'));
+    render();
+    return;
+  }
+  const tehsilHit = pinHit?.valid ? { district: pinHit.district, tehsil: pinHit.tehsil, pin: pinHit.pin } : findTehsil(input);
+  if (tehsilHit && (!id || Boolean(pinHit?.valid) || /tehsil|tahasil|office|where|near|pin|ତହସିଲ|ତହଶିଲ|କୋଉଠି|କେଉଁଠି|तहसील|कहाँ/.test(q))) {
     selectedDistrict = tehsilHit.district;
     selectedTehsil = tehsilHit;
     manualPlace = tehsilHit;
     placeError = '';
     show('tehsil', { speak: false });
+    const pinTag = tehsilHit.pin ? ` · PIN ${tehsilHit.pin}` : '';
     const msg = language === 'or'
-      ? `${tehsilHit.tehsil} ତହସିଲ (${tehsilHit.district} ଜିଲ୍ଲା) ର ସୂଚନା ଓ ନିକଟତମ ବ୍ୟାଙ୍କ ତଳେ ଦେଖନ୍ତୁ।`
+      ? `${tehsilHit.tehsil} ତହସିଲ (${tehsilHit.district} ଜିଲ୍ଲା${pinTag}) ର ସୂଚନା ଓ ନିକଟତମ ବ୍ୟାଙ୍କ ତଳେ ଦେଖନ୍ତୁ।`
       : language === 'hi'
-        ? `${tehsilHit.tehsil} तहसील (${tehsilHit.district} ज़िला) की जानकारी और नज़दीकी बैंक नीचे देखें।`
-        : `Showing ${tehsilHit.tehsil} Tehsil (${tehsilHit.district} District, Odisha) and nearby banks below.`;
+        ? `${tehsilHit.tehsil} तहसील (${tehsilHit.district} ज़िला${pinTag}) की जानकारी और नज़दीकी बैंक नीचे देखें।`
+        : `Showing ${tehsilHit.tehsil} Tehsil (${tehsilHit.district} District, Odisha${pinTag}) and nearby banks below.`;
     updateVoice('idle', msg);
     return say('tehsil');
   }
@@ -1326,7 +1351,14 @@ screen.addEventListener('submit', event => {
   }
   else if (event.target.dataset.form === 'place') {
     const rawPlace = String(fields.get('place') || '').trim();
-    const hit = findTehsil(rawPlace);
+    const pinHit = lookupOdishaPin(rawPlace);
+    if (pinHit && !pinHit.valid) {
+      manualPlace = null;
+      placeError = t('pinOutsideOdisha');
+      render();
+      return;
+    }
+    const hit = pinHit?.valid ? { district: pinHit.district, tehsil: pinHit.tehsil, pin: pinHit.pin } : findTehsil(rawPlace);
     if (hit) {
       manualPlace = hit;
       selectedDistrict = hit.district;

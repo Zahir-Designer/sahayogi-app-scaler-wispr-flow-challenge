@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { voiceLines } from '../public/interface.js';
 import { dialogue } from '../public/dialogue.js';
 import { guides, documents } from '../public/library.js';
-import { odishaDistricts, findTehsil } from '../public/odisha-tehsils.js';
+import { odishaDistricts, findTehsil, lookupOdishaPin } from '../public/odisha-tehsils.js';
 import { certificateMatch, greeting, loanValue, repayment, khajanaEstimate, identifyTopic } from '../public/assist.js';
 
 // Exercise the same bridge callback as Android after recognition. Acoustic decoding is
@@ -286,4 +286,28 @@ test('Odisha jargons for Khajana & Panikar and long Patta edge cases work cleanl
   assert.equal(cleared.totalDue, 0);
   const emptyPatta = khajanaEstimate('   ', 'residential', 2022, 2, 'en');
   assert.equal(emptyPatta.valid, false);
+});
+
+test('Odisha PIN code lookup resolves valid Odisha PINs and rejects non-Odisha PINs across views', async () => {
+  assert.deepEqual(lookupOdishaPin('751001'), { valid: true, pin: '751001', district: 'Khordha', tehsil: 'Bhubaneswar' });
+  assert.deepEqual(lookupOdishaPin('753001'), { valid: true, pin: '753001', district: 'Cuttack', tehsil: 'Cuttack Sadar' });
+  assert.deepEqual(lookupOdishaPin('769001'), { valid: true, pin: '769001', district: 'Sundargarh', tehsil: 'Panposh (Rourkela)' });
+  assert.deepEqual(lookupOdishaPin('122001'), { valid: false, pin: '122001', outsideOdisha: true });
+  assert.deepEqual(findTehsil('751001'), { district: 'Khordha', tehsil: 'Bhubaneswar', pin: '751001' });
+
+  const app = await openApp('en');
+  await app.speak('753001');
+  assert.match(app.html(), /Cuttack Sadar/);
+  assert.match(app.html(), /PIN 753001/);
+  assert.match(app.html(), /pinPick:0/);
+
+  await app.speak('122001');
+  assert.match(app.html(), /Outside Odisha|751001/);
+  assert.doesNotMatch(app.html(), /pinPick:0/);
+
+  for (const action of ['home', 'banking', 'tehsil', 'topic:homeLoan', 'topic:certificate', 'scan', 'settings']) {
+    const viewHtml = await app.click(action);
+    assert.match(viewHtml, /class="map-box"/, `Missing map-box on view: ${action}`);
+    assert.match(viewHtml, /data-form="place"/, `Missing PIN/place form on view: ${action}`);
+  }
 });

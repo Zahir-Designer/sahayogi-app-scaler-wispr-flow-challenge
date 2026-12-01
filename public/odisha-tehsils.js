@@ -53,9 +53,45 @@ const aliases = {
   'ସୋନପୁର': 'Sonepur', 'subarnapur': 'Sonepur',
 };
 
+const pinPrefixMap = [
+  ['75205', 'Khordha', 'Khordha'], ['75206', 'Khordha', 'Banpur'],
+  ['751', 'Khordha', 'Bhubaneswar'], ['752', 'Puri', 'Puri Sadar'],
+  ['753', 'Cuttack', 'Cuttack Sadar'],
+  ['7541', 'Jagatsinghpur', 'Jagatsinghpur'], ['7542', 'Kendrapara', 'Kendrapara'], ['754', 'Cuttack', 'Salipur'],
+  ['755', 'Jajpur', 'Jajpur'],
+  ['7561', 'Bhadrak', 'Bhadrak'], ['756', 'Balasore', 'Balasore Sadar'],
+  ['757', 'Mayurbhanj', 'Baripada'],
+  ['758', 'Kendujhar', 'Keonjhar Sadar'],
+  ['7591', 'Angul', 'Angul'], ['759', 'Dhenkanal', 'Dhenkanal Sadar'],
+  ['760', 'Ganjam', 'Berhampur'],
+  ['7612', 'Gajapati', 'Paralakhemundi'], ['761', 'Ganjam', 'Chhatrapur'],
+  ['762', 'Kandhamal', 'Phulbani'],
+  ['76404', 'Malkangiri', 'Malkangiri'], ['76405', 'Nabarangpur', 'Nabarangpur'], ['764', 'Koraput', 'Koraput'],
+  ['765', 'Rayagada', 'Rayagada'],
+  ['76610', 'Nuapada', 'Nuapada'], ['766', 'Kalahandi', 'Bhawanipatna'],
+  ['76701', 'Subarnapur', 'Sonepur'], ['767', 'Balangir', 'Balangir'],
+  ['76802', 'Bargarh', 'Bargarh'], ['76820', 'Jharsuguda', 'Jharsuguda'], ['76810', 'Deogarh', 'Deogarh'], ['768', 'Sambalpur', 'Sambalpur Sadar'],
+  ['769', 'Sundargarh', 'Panposh (Rourkela)'], ['770', 'Sundargarh', 'Sundargarh Sadar'],
+];
+
+export function lookupOdishaPin(query) {
+  const m = String(query || '').match(/\b(\d{6})\b/);
+  if (!m) return null;
+  const pin = m[1];
+  const n = Number(pin);
+  if (n < 751001 || n > 770999 || pin.startsWith('763')) {
+    return { valid: false, pin, outsideOdisha: true };
+  }
+  const hit = pinPrefixMap.find(([prefix]) => pin.startsWith(prefix));
+  if (!hit) return { valid: false, pin, outsideOdisha: true };
+  return { valid: true, pin, district: hit[1], tehsil: hit[2] };
+}
+
 export function findTehsil(query) {
   const q = String(query || '').toLowerCase().trim();
   if (!q) return null;
+  const pinHit = lookupOdishaPin(q);
+  if (pinHit?.valid) return { district: pinHit.district, tehsil: pinHit.tehsil, pin: pinHit.pin };
   for (const [alias, target] of Object.entries(aliases)) {
     if (q.includes(alias)) {
       for (const [dist, list] of Object.entries(odishaDistricts)) {
