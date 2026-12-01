@@ -1,0 +1,23 @@
+Sahayogi 0.2 voice clips were synthesized from the app’s bilingual guide scripts
+using Sulabh Katiyar’s Indic Tiny TTS Odia and Indian English checkpoints, with
+both female and male speakers. These models and clips are attributed under
+Creative Commons Attribution 4.0. The Odia voices derive from AI4Bharat Rasa.
+The clips are synthetic and are not recordings of the original speakers.
+
+https://huggingface.co/sulabhkatiyar/indic-tiny-tts-odia
+https://huggingface.co/sulabhkatiyar/indic-tiny-tts-english
+https://creativecommons.org/licenses/by/4.0/
+
+English speech recognition uses Vosk and its small Indian English model (Apache-2.0).
+https://alphacephei.com/vosk/models
+OCR uses Tesseract4Android, Tesseract and tessdata_fast (Apache-2.0).
+https://github.com/adaptech-cz/Tesseract4Android
+https://github.com/tesseract-ocr/tessdata_fast
+JNA 5.18.1 is used under the Apache-2.0 distribution option.
+https://github.com/java-native-access/jna
+https://www.apache.org/licenses/LICENSE-2.0
+
+Offline Odia recognition uses Udgam Labs’ Shruti Odia model in the sherpa-onnx
+Moonshine format and the sherpa-onnx runtime (Apache-2.0).
+https://huggingface.co/udgamlabs/Shruti-ONNX
+https://github.com/k2-fsa/sherpa-onnx
