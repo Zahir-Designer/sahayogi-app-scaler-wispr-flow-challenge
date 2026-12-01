@@ -175,10 +175,12 @@ function nearbyAndRatesSection() {
 }
 
 function homeView() {
-  return `<section class="hero"><div>
+  const eb = language === 'or' ? 'ଓଡ଼ିଶା ଭଏସ୍ ସହାୟକ' : language === 'hi' ? 'ओडिशा वॉइस सहायक' : 'ODISHA VOICE COMPANION';
+  return `<section class="hero"><div class="hero-copy">
+      <div class="eyebrow"><span class="eb-dot"></span><span>${eb}</span></div>
       <div class="mascot-row">${monkeySvg('wave')}<h1 tabindex="-1">${t('welcome')}</h1></div>
       <p>${t('intro')}</p>
-      <div class="listen-row">${btn('greet', t('greetingControl'), 'volume', 'greet')}${btn('tour:open', t('tourBtn'), 'sound', 'greet')}</div>
+      <div class="hero-divider"><div class="listen-row">${btn('greet', t('greetingControl'), 'volume', 'greet')}${btn('tour:open', t('tourBtn'), 'sound', 'greet')}</div></div>
     </div>${mic(true)}</section>
     ${form()}
     ${nearbyAndRatesSection()}
@@ -230,20 +232,20 @@ function buildMapPins(mode) {
   const tehsil = place?.tehsil || odishaDistricts[district]?.[0] || district;
   const liveBanks = !manualPlace && locationStatus === 'inside'
     ? (nearbyData?.places || []).filter(p => p.type !== 'tehsil' && p.type !== 'ri').slice(0, 3)
-        .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM (Live GPS)', color: '#1A6DFF', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }))
+        .map((p, i) => ({ cat: 'bank', name: p.name, km: p.km, role: 'Nearby Bank / ATM (Live GPS)', color: '#0041CA', action: 'topic:homeLoan', x: 92 + i * 75, y: 48 + (i % 2) * 32 }))
     : [];
   const banks = liveBanks.length ? liveBanks : [
-    { cat: 'bank', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#1A6DFF', action: 'topic:homeLoan', x: 108, y: 58 },
-    { cat: 'bank', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#1A6DFF', action: 'topic:farmLoan', x: 256, y: 74 },
-    { cat: 'bank', name: `Canara / PNB · ${district}`, km: 3.4, role: 'Home, Car & Personal Loans', color: '#1A6DFF', action: 'topic:emi', x: 86, y: 156 },
+    { cat: 'bank', name: `SBI · ${tehsil} Branch`, km: 1.4, role: 'Public Sector Bank · Loans & Accounts', color: '#0041CA', action: 'topic:homeLoan', x: 108, y: 58 },
+    { cat: 'bank', name: `Odisha Gramya Bank · ${tehsil}`, km: 2.1, role: 'Regional Rural Bank · KCC & Savings', color: '#0041CA', action: 'topic:farmLoan', x: 256, y: 74 },
+    { cat: 'bank', name: `Canara / PNB · ${district}`, km: 3.4, role: 'Home, Car & Personal Loans', color: '#0041CA', action: 'topic:emi', x: 86, y: 156 },
   ];
   const tehsils = [
-    { cat: 'tehsil', name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#059669', action: 'topic:conversion', x: 242, y: 42 },
-    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#059669', action: 'topic:landRecord', x: 292, y: 142 },
+    { cat: 'tehsil', name: `${tehsil} Tahasildar Office`, km: 2.8, role: `${district} · RoR Patta, Conversion & Certificates`, color: '#034F46', action: 'topic:conversion', x: 242, y: 42 },
+    { cat: 'tehsil', name: `${odishaDistricts[district]?.[1] || tehsil} Tahasil Office`, km: 6.2, role: `${district} Sub-Division Revenue Office`, color: '#034F46', action: 'topic:landRecord', x: 292, y: 142 },
   ];
   const ris = [
-    { cat: 'ri', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#D97706', action: 'topic:khajana', x: 146, y: 168 },
-    { cat: 'ri', name: `${district} Collectorate & ADM Office`, km: 6.8, role: 'Collector Office · Appeals, Sec 22 OLR & NOC', color: '#D97706', action: 'topic:objectedMutation', x: 274, y: 168 },
+    { cat: 'ri', name: `${tehsil} RI Office (Revenue Inspector)`, km: 1.9, role: 'Field Inquiry, Khajana & Panikar Collection', color: '#C26D00', action: 'topic:khajana', x: 146, y: 168 },
+    { cat: 'ri', name: `${district} Collectorate & ADM Office`, km: 6.8, role: 'Collector Office · Appeals, Sec 22 OLR & NOC', color: '#C26D00', action: 'topic:objectedMutation', x: 274, y: 168 },
   ];
   const pool = [...banks, ...tehsils, ...ris];
   if (mode === 'bank') return pool.filter(p => p.cat === 'bank');
@@ -316,24 +318,24 @@ function interactiveMapSection(defaultMode = 'all') {
         ${mapZoom > 1 ? `<button type="button" data-action="mapZoom:reset" aria-label="Reset zoom">1x</button>` : ''}
       </div>
       <svg viewBox="${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}" role="img" aria-label="${t('mapTitle')}">
-        <defs><pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#dbe6fa" stroke-width="1"/></pattern></defs>
-        <rect width="360" height="210" fill="#eef4ff"/><rect width="360" height="210" fill="url(#mgrid)"/>
+        <defs><pattern id="mgrid" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M 30 0 L 0 0 0 30" fill="none" stroke="#ECECE6" stroke-width="1"/></pattern></defs>
+        <rect width="360" height="210" fill="#F7F7F4"/><rect width="360" height="210" fill="url(#mgrid)"/>
         <path d="M20 175 L180 112 L340 48 M180 112 L270 172 M180 112 L110 44" stroke="#ffffff" stroke-width="10" stroke-linecap="round" fill="none"/>
-        <circle cx="180" cy="112" r="46" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
-        <circle cx="180" cy="112" r="92" stroke="#bfd6ff" stroke-dasharray="4 4" fill="none"/>
-        ${pins.filter(p => p.cat === 'tehsil').map(p => `<circle cx="${p.x}" cy="${p.y}" r="38" fill="#059669" opacity=".11" stroke="#059669" stroke-width="1" stroke-dasharray="3 3"/>`).join('')}
-        ${pins.map(p => `<line x1="180" y1="112" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".65"/>`).join('')}
+        <circle cx="180" cy="112" r="46" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
+        <circle cx="180" cy="112" r="92" stroke="#D4D4BE" stroke-dasharray="4 4" fill="none"/>
+        ${pins.filter(p => p.cat === 'tehsil').map(p => `<circle cx="${p.x}" cy="${p.y}" r="38" fill="#034F46" opacity=".10" stroke="#034F46" stroke-width="1" stroke-dasharray="3 3"/>`).join('')}
+        ${pins.map(p => `<line x1="180" y1="112" x2="${p.x}" y2="${p.y}" stroke="${p.color}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".7"/>`).join('')}
         <g>
-          <circle cx="180" cy="112" r="14" fill="#0f172a" opacity=".16"/>
-          <circle cx="180" cy="112" r="8" fill="#0f172a" stroke="#ffffff" stroke-width="2.5"/>
-          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${text(centerLabel)}</text>
+          <circle cx="180" cy="112" r="14" fill="#1A1A1A" opacity=".14"/>
+          <circle cx="180" cy="112" r="8" fill="#1A1A1A" stroke="#ffffff" stroke-width="2.5"/>
+          <text x="180" y="132" text-anchor="middle" font-size="9.5" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${text(centerLabel)}</text>
         </g>
         ${pins.map((p, idx) => {
           const active = picked && p.name === picked.name;
           return `<g class="map-pin" data-action="pinPick:${idx}" tabindex="0" role="button" aria-label="${text(p.name)} (${p.km} km)">
             ${active ? `<circle cx="${p.x}" cy="${p.y}" r="16" fill="${p.color}" opacity=".22"/>` : ''}
             <circle cx="${p.x}" cy="${p.y}" r="${active ? 10 : 8}" fill="${p.color}" stroke="#ffffff" stroke-width="2.5"/>
-            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${p.km} km</text>
+            <text x="${p.x}" y="${p.y - 12}" text-anchor="middle" font-size="9" font-weight="700" fill="#1A1A1A" paint-order="stroke" stroke="#ffffff" stroke-width="3" stroke-linejoin="round">${p.km} km</text>
           </g>`;
         }).join('')}
       </svg>
